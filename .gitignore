@@ -221,3 +221,28 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Execution logs
+logs/
+
+# Football Analytics data
+/data/
+/models/
+
+# Database files
+*.db
+*.db-wal
+*.db-shm
+
+# Trained models
+*.joblib
+
+# React / Node.js
+node_modules/
+.vite/
+dist/
+
+# Environment variables
+.env.*
+*.env
+!.env.example
