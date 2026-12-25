@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useApi, SEASONS, percentage } from "./api";
+import { displayTeamName } from "./teamNames";
+
 
 function StatCard({ label, value, description }) {
   return (
@@ -124,7 +126,8 @@ function Performance({ season }) {
                     <td>{match.date}</td>
 
                     <td>
-                      {match.home_team} - {match.away_team}
+                    {displayTeamName(match.home_team)} -{" "}
+                    {displayTeamName(match.away_team)}
                     </td>
 
                     <td>

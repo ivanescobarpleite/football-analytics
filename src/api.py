@@ -5,10 +5,11 @@ import sqlite3
 import math
 from datetime import datetime
 from zoneinfo import ZoneInfo
-
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from src.database_queries import DATABASE_PATH
+from typing import Literal
+from fastapi import Query
 
 
 app = FastAPI(
@@ -685,3 +686,258 @@ def get_prediction_performance(
 
         "results": results
     }
+
+@app.get("/matches")
+def get_match_list(
+    season: str = "2026-27",
+    status: Literal["all", "played", "scheduled"] = "all",
+    team_id: int | None = None,
+    order: Literal["asc", "desc"] = "desc",
+    limit: int = Query(30, ge=1, le=100),
+    offset: int = Query(0, ge=0)
+):
+
+    conditions = """
+        WHERE m.season = ?
+
+          AND (? = 'all' OR m.status = ?)
+
+          AND (
+              ? IS NULL
+              OR m.home_team_id = ?
+              OR m.away_team_id = ?
+          )
+    """
+
+    params = (
+        season,
+        status,
+        status,
+        team_id,
+        team_id,
+        team_id
+    )
+
+    total = query_database(f"""
+        SELECT COUNT(*) AS total
+        FROM matches m
+        {conditions}
+    """, params)[0]["total"]
+
+    direction = "ASC" if order == "asc" else "DESC"
+
+    matches = query_database(f"""
+        SELECT
+            m.match_id,
+            m.season,
+            m.date,
+            m.time,
+            m.matchday,
+            m.status,
+
+            ht.name AS home_team,
+            at.name AS away_team,
+
+            m.home_goals,
+            m.away_goals,
+            m.result
+
+        FROM matches m
+
+        JOIN teams ht
+            ON m.home_team_id = ht.team_id
+
+        JOIN teams at
+            ON m.away_team_id = at.team_id
+
+        {conditions}
+
+        ORDER BY
+            m.date {direction},
+            m.match_id {direction}
+
+        LIMIT ?
+        OFFSET ?
+
+    """, (*params, limit, offset))
+
+    return {
+        "season": season,
+        "total": total,
+        "count": len(matches),
+        "limit": limit,
+        "offset": offset,
+        "matches": matches
+    }
+@app.get("/matches/{match_id}")
+def get_match_details(match_id: int):
+
+    matches = query_database("""
+        SELECT
+            m.match_id,
+            m.season,
+            m.date,
+            m.time,
+            m.matchday,
+            m.status,
+
+            ht.name AS home_team,
+            at.name AS away_team,
+
+            m.home_goals,
+            m.away_goals,
+            m.result,
+
+            m.home_ht_goals,
+            m.away_ht_goals,
+            m.ht_result,
+
+            m.advanced_stats_source
+
+        FROM matches m
+
+        JOIN teams ht
+            ON m.home_team_id = ht.team_id
+
+        JOIN teams at
+            ON m.away_team_id = at.team_id
+
+        WHERE m.match_id = ?
+    """, (match_id,))
+
+    if not matches:
+        raise HTTPException(
+            status_code=404,
+            detail="Match not found"
+        )
+
+    rows = query_database("""
+        SELECT
+            side,
+            shots,
+            shots_on_target,
+            fouls,
+            corners,
+            yellow_cards,
+            red_cards,
+            possession,
+            passes,
+            accurate_passes,
+            tackles,
+            interceptions,
+            saves,
+            xg_understat,
+            xg_11footy,
+            xg_striker
+
+        FROM match_team_stats
+
+        WHERE match_id = ?
+    """, (match_id,))
+
+    statistics = {
+        "home": None,
+        "away": None
+    }
+
+    for row in rows:
+
+        side = row.pop("side")
+
+        passes = row["passes"]
+        accurate = row["accurate_passes"]
+
+        row["pass_accuracy"] = (
+            round(accurate / passes, 4)
+
+            if (
+                passes is not None
+                and accurate is not None
+                and passes > 0
+                and 0 <= accurate <= passes
+            )
+
+            else None
+        )
+
+        statistics[side] = row
+
+    return {
+        "match": matches[0],
+        "statistics": statistics,
+        "prediction": get_saved_match_prediction(matches[0])
+
+    }
+def get_saved_match_prediction(match):
+
+    predictions = query_database("""
+        SELECT
+            p.prediction_id,
+            p.generated_at,
+            p.fixture_date,
+            p.model_version,
+            p.prob_home,
+            p.prob_draw,
+            p.prob_away,
+            p.predicted_result,
+
+            sp.model_version AS goals_model_version,
+            sp.expected_home_goals,
+            sp.expected_away_goals,
+            sp.predicted_home_score,
+            sp.predicted_away_score,
+            sp.exact_score_probability,
+            sp.prob_both_score,
+            sp.prob_over_2_5,
+            sp.top_scores
+
+        FROM predictions p
+
+        LEFT JOIN score_predictions sp
+            ON p.prediction_id = sp.prediction_id
+            AND sp.model_version = 'goals-1.0'
+
+        WHERE p.match_id = ?
+          AND p.model_version = '1.0'
+
+        ORDER BY
+            p.generated_at DESC,
+            p.prediction_id DESC
+
+    """, (match["match_id"],))
+
+    for prediction in predictions:
+
+        if match["status"] == "played":
+
+            generated_date = datetime.fromisoformat(
+                prediction["generated_at"]
+            ).astimezone(
+                ZoneInfo("Europe/Madrid")
+            ).date()
+
+            match_date = date.fromisoformat(
+                match["date"][:10]
+            )
+
+            if generated_date >= match_date:
+                continue
+
+        prediction["top_scores"] = (
+            json.loads(prediction["top_scores"])
+            if prediction["top_scores"]
+            else []
+        )
+
+        home = prediction["predicted_home_score"]
+        away = prediction["predicted_away_score"]
+
+        prediction["predicted_score"] = (
+            f"{home}-{away}"
+            if home is not None and away is not None
+            else None
+        )
+
+        return prediction
+
+    return None

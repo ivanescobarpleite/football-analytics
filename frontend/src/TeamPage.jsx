@@ -1,5 +1,5 @@
 import { useState } from "react";
-
+import { displayTeamName } from "./teamNames";
 import {
   ResponsiveContainer,
   LineChart,
@@ -65,7 +65,7 @@ function TeamSummary({ teamId, season }) {
 
   return (
     <>
-      <h2>{data.team}</h2>
+      <h2>{displayTeamName(data.team)}</h2>
 
       <div className="stats-grid">
         <StatCard label="Partidos" value={stats.played} />
@@ -141,7 +141,7 @@ function TeamSummary({ teamId, season }) {
             >
               <span className="date">{match.date}</span>
 
-              <span>{match.opponent}</span>
+              <span>{displayTeamName(match.opponent)}</span>
 
               <span className="venue">
                 {match.venue === "home"
@@ -208,7 +208,7 @@ export default function TeamPage() {
                 key={team.team_id}
                 value={team.team_id}
               >
-                {team.name}
+                {displayTeamName(team.name)}
               </option>
             ))}
           </select>

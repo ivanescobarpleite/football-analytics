@@ -4,7 +4,8 @@ import TeamPage from "./TeamPage";
 import "./App.css";
 import ComparePage from "./ComparePage";
 import PerformancePage from "./PerformancePage";
-
+import TeamIdentity from "./TeamIdentity";
+import CalendarPage from "./CalendarPage";
 
 function MatchCard({ match }) {
   const hasScore = match.predicted_score != null;
@@ -18,15 +19,14 @@ function MatchCard({ match }) {
       <p className="date">{match.date}</p>
 
       <div className="scoreline">
-        <strong>{match.home_team}</strong>
-
+        <TeamIdentity name={match.home_team} />
         <div className="score-number">
           {hasScore
             ? `${match.predicted_home_score} - ${match.predicted_away_score}`
             : "VS"}
         </div>
 
-        <strong>{match.away_team}</strong>
+      <TeamIdentity name={match.away_team} />
       </div>
 
       {hasScore && (
@@ -58,17 +58,20 @@ function MatchCard({ match }) {
       </div>
 
       <div className="probabilities">
-        <span>
-          Local: {percentage(match.prob_home)}
-        </span>
+        <div>
+          <span>Local</span>
+          <strong>{percentage(match.prob_home)}</strong>
+        </div>
 
-        <span>
-          Empate: {percentage(match.prob_draw)}
-        </span>
+        <div>
+          <span>Empate</span>
+          <strong>{percentage(match.prob_draw)}</strong>
+        </div>
 
-        <span>
-          Visitante: {percentage(match.prob_away)}
-        </span>
+        <div>
+          <span>Visitante</span>
+          <strong>{percentage(match.prob_away)}</strong>
+        </div>
       </div>
 
       {hasScore && (
@@ -211,12 +214,12 @@ function StandingsTable({ season }) {
                   : team.position >= 18
                   ? "relegation"
                   : ""
-              }
+              } 
             >
               <td>{team.position}</td>
 
               <td className="team-name">
-                {team.team}
+                <TeamIdentity name={team.team} inline />
               </td>
 
               <td>{team.played}</td>
@@ -330,8 +333,15 @@ function App() {
         >
           Rendimiento
     </button>
+    <button
+  className={page === "calendar" ? "active" : ""}
+  aria-pressed={page === "calendar"}
+  onClick={() => setPage("calendar")}
+    >
+      Calendario
+    </button>
     </nav>
-
+      {page === "calendar" && <CalendarPage />}
       {page === "predictions" && <Predictions />}
       {page === "standings" && <Standings />}
       {page === "teams" && <TeamPage />}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { displayTeamName } from "./teamNames";
 
 import {
   ResponsiveContainer,
@@ -89,18 +90,18 @@ function Comparison({ teamA, teamB, season }) {
   return (
     <>
       <div className="comparison-title">
-        <h2 className="team-a">{a.team}</h2>
+        <h2 className="team-a">{displayTeamName(a.team)}</h2>
         <span>VS</span>
-        <h2 className="team-b">{b.team}</h2>
+        <h2 className="team-b">{displayTeamName(b.team)}</h2>
       </div>
 
       <div className="table-container">
         <table className="comparison-table">
           <thead>
             <tr>
-              <th>{a.team}</th>
+              <th>{displayTeamName(a.team)}</th>
               <th>Estadística</th>
-              <th>{b.team}</th>
+              <th>{displayTeamName(b.team)}</th>
             </tr>
           </thead>
 
@@ -153,7 +154,7 @@ function Comparison({ teamA, teamB, season }) {
             <Line
               type="linear"
               dataKey="teamA"
-              name={a.team}
+              name={displayTeamName(a.team)}
               stroke="#3b82f6"
               strokeWidth={3}
             />
@@ -161,7 +162,7 @@ function Comparison({ teamA, teamB, season }) {
             <Line
               type="linear"
               dataKey="teamB"
-              name={b.team}
+              name={displayTeamName(b.team)}
               stroke="#f97316"
               strokeWidth={3}
             />
@@ -223,7 +224,7 @@ export default function ComparePage() {
         >
           {teams.map((team) => (
             <option key={team.team_id} value={team.team_id}>
-              {team.name}
+                {displayTeamName(team.name)}
             </option>
           ))}
         </select>

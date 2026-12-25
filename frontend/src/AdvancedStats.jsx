@@ -1,4 +1,5 @@
 import { useApi, percentage } from "./api";
+import { displayTeamName } from "./teamNames";
 
 const METRICS = [
   ["Posesión", "possession"],
@@ -146,9 +147,9 @@ export function AdvancedComparison({ teamA, teamB, season }) {
         <table className="comparison-table">
           <thead>
             <tr>
-              <th>{a.team}</th>
-              <th>Estadística</th>
-              <th>{b.team}</th>
+              <th>{displayTeamName(a.team)}</th>
+                <th>Estadística</th>
+                <th>{displayTeamName(b.team)}</th>
             </tr>
           </thead>
 

@@ -246,3 +246,5 @@ dist/
 .env.*
 *.env
 !.env.example
+
+/frontend/public/team-logos.json
