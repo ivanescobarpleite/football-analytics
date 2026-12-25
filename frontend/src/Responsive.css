@@ -1,0 +1,254 @@
+/* Compact navigation and responsive layout, using the existing theme. */
+.mobile-nav-toggle {
+  display: none;
+}
+
+@media (max-width: 850px) {
+  .sidebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .sidebar .brand {
+    min-width: 0;
+    padding: 0;
+  }
+
+  .sidebar .brand-name {
+    min-width: 0;
+  }
+
+  .mobile-nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    color: var(--accent-strong);
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .mobile-nav-toggle > span {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .mobile-nav-toggle[aria-expanded="true"] {
+    color: var(--nav-active-text);
+    background: var(--nav-active-bg);
+    border-color: var(--nav-active-border);
+  }
+
+  .sidebar .navigation,
+  .sidebar .preferences {
+    display: none;
+    grid-column: 1 / -1;
+  }
+
+  .sidebar.menu-open .navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    margin-top: 12px;
+    padding: 10px 0 0;
+    gap: 5px;
+  }
+
+  .sidebar.menu-open .preferences {
+    display: grid;
+    padding: 12px 0 0;
+    margin-top: 6px;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .sidebar .navigation button {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .sidebar .preference-options button {
+    min-height: 40px;
+  }
+
+  .workspace > section {
+    min-width: 0;
+  }
+}
+
+@media (min-width: 650px) and (max-width: 850px) {
+  .sidebar.menu-open .navigation {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .workspace {
+    padding: 18px 14px 28px;
+  }
+
+  .workspace-header {
+    margin-bottom: 16px;
+    font-size: 12px;
+  }
+
+  .workspace .section-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .workspace .filters,
+  .workspace .calendar-filters {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .workspace .comparison-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .comparison-filters select:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .workspace select {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  .workspace .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 14px;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .stat-card strong {
+    font-size: 24px;
+  }
+
+  .workspace .panel {
+    min-width: 0;
+    padding: 14px;
+  }
+
+  .workspace .matches,
+  .workspace .dashboard-matches {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .workspace .match-card {
+    padding: 15px;
+  }
+
+  .workspace .scoreline {
+    min-height: 0;
+    margin-bottom: 16px;
+  }
+
+  .comparison-team .team-identity-inline {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .workspace .comparison-table {
+    table-layout: fixed;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .workspace .comparison-table th,
+  .workspace .comparison-table td {
+    padding: 10px 5px;
+    overflow-wrap: anywhere;
+  }
+
+  .workspace .comparison-table th:first-child,
+  .workspace .comparison-table th:last-child {
+    width: 28%;
+  }
+
+  .comparison-table th .team-identity-inline {
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .table-container {
+    /* Wide standings and performance tables scroll locally, not the page. */
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .recharts-responsive-container {
+    min-width: 0 !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .sidebar {
+    padding: 10px 12px;
+    column-gap: 8px;
+  }
+
+  .sidebar .brand {
+    gap: 8px;
+  }
+
+  .sidebar .brand-mark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .sidebar .brand-name {
+    flex-direction: column;
+    gap: 0;
+    font-size: 15px;
+  }
+
+  .mobile-nav-toggle {
+    padding: 7px 10px;
+  }
+
+  .workspace .comparison-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace .comparison-filters > span {
+    text-align: center;
+    font-size: 12px;
+  }
+
+  .workspace .team-page-title .team-crest,
+  .workspace .team-page-title .team-monogram {
+    width: 48px;
+    height: 48px;
+  }
+}

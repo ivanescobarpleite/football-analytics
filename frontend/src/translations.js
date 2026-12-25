@@ -180,4 +180,13 @@ export const EN = {
   "Como local": "At home",
   "Como visitante": "Away from home",
   "Error al conectar con la API": "Could not connect to the API",
+  "Enfrentamientos directos": "Head-to-head",
+  "Antes del {date}": "Before {date}",
+  "Hasta la temporada {season}": "Through the {season} season",
+  "Cargando enfrentamientos directos...": "Loading head-to-head...",
+  "No hay enfrentamientos registrados en este período.": "No meetings recorded in this period.",
+  "Últimos enfrentamientos registrados: {count}": "Latest recorded meetings: {count}",
+  "{teamA}: {winsA} victorias, {draws} empates, {teamB}: {winsB} victorias": "{teamA}: {winsA} wins, {draws} draws, {teamB}: {winsB} wins",
+  "Goles en estos partidos": "Goals in these matches",
+  "Menú": "Menu",
 };

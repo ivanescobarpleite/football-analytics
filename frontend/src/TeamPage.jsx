@@ -2,6 +2,7 @@ import { useSeasonTeams, pickTeam } from "./seasonTeams";
 import { usePreferences, formatDate } from "./preferences";
 import { useState } from "react";
 import { displayTeamName } from "./teamNames";
+import TeamIdentity from "./TeamIdentity";
 import {
   ResponsiveContainer,
   LineChart,
@@ -69,8 +70,9 @@ function TeamSummary({ teamId, season }) {
 
   return (
     <>
-      <h2>{displayTeamName(data.team)}</h2>
-
+      <h2 className="team-page-title">
+        <TeamIdentity name={data.team} inline />
+      </h2>
       <div className="stats-grid">
         <StatCard label={t("Partidos")} value={stats.played} />
         <StatCard label={t("Victorias")} value={stats.wins} />

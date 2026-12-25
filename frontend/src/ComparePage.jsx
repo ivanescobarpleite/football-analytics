@@ -22,6 +22,7 @@ import {
 } from "./api";
 
 import { AdvancedComparison } from "./AdvancedStats";
+import HeadToHead from "./HeadToHead";
 
 function Comparison({ teamA, teamB, season }) {
   const { t } = usePreferences();
@@ -173,6 +174,8 @@ function Comparison({ teamA, teamB, season }) {
           </LineChart>
         </ResponsiveContainer>
       </div>
+
+      <HeadToHead teamA={a.team} teamB={b.team} season={season} />
 
       <AdvancedComparison
         teamA={teamA}

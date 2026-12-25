@@ -965,3 +965,101 @@ def get_saved_match_prediction(match):
         return prediction
 
     return None
+
+@app.get("/head-to-head")
+def get_head_to_head(
+    team_a: str,
+    team_b: str,
+    season: str | None = None,
+    before_date: date | None = None,
+    limit: int = Query(10, ge=1, le=30)
+):
+    """Return up to limit played league meetings, newest first."""
+
+    if team_a == team_b:
+        raise HTTPException(
+            status_code=400,
+            detail="Select two different teams"
+        )
+
+    teams = query_database("""
+        SELECT team_id, name
+        FROM teams
+        WHERE name IN (?, ?)
+    """, (team_a, team_b))
+
+    ids = {team["name"]: team["team_id"] for team in teams}
+
+    if team_a not in ids or team_b not in ids:
+        raise HTTPException(status_code=404, detail="Team not found")
+
+    cutoff = before_date.isoformat() if before_date is not None else None
+
+    matches = query_database("""
+        SELECT
+            m.match_id,
+            m.season,
+            m.date,
+            ht.name AS home_team,
+            at.name AS away_team,
+            m.home_goals,
+            m.away_goals,
+            m.result
+        FROM matches m
+        JOIN teams ht ON ht.team_id = m.home_team_id
+        JOIN teams at ON at.team_id = m.away_team_id
+        WHERE m.status = 'played'
+            AND m.home_goals IS NOT NULL
+            AND m.away_goals IS NOT NULL
+            AND (
+                (m.home_team_id = ? AND m.away_team_id = ?)
+                OR (m.home_team_id = ? AND m.away_team_id = ?)
+            )
+            AND (? IS NULL OR m.season <= ?)
+            AND (? IS NULL OR m.date < ?)
+        ORDER BY m.date DESC, m.match_id DESC
+        LIMIT ?
+    """, (
+        ids[team_a], ids[team_b],
+        ids[team_b], ids[team_a],
+        season, season,
+        cutoff, cutoff,
+        limit
+    ))
+
+    summary = {
+        "wins_a": 0,
+        "draws": 0,
+        "wins_b": 0,
+        "goals_a": 0,
+        "goals_b": 0
+    }
+
+    for match in matches:
+        if match["home_team"] == team_a:
+            goals_a = match["home_goals"]
+            goals_b = match["away_goals"]
+        else:
+            goals_a = match["away_goals"]
+            goals_b = match["home_goals"]
+
+        summary["goals_a"] += goals_a
+        summary["goals_b"] += goals_b
+
+        if goals_a > goals_b:
+            summary["wins_a"] += 1
+        elif goals_a < goals_b:
+            summary["wins_b"] += 1
+        else:
+            summary["draws"] += 1
+
+    return {
+        "team_a": team_a,
+        "team_b": team_b,
+        "season": season,
+        "before_date": cutoff,
+        "limit": limit,
+        "count": len(matches),
+        "summary": summary,
+        "matches": matches
+    }

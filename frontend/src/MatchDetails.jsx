@@ -2,6 +2,7 @@ import { usePreferences, formatDate } from "./preferences";
 import { useApi, percentage } from "./api";
 import TeamIdentity from "./TeamIdentity";
 import MatchForecast from "./MatchForecast";
+import HeadToHead from "./HeadToHead";
 
 const METRICS = [
   ["Posesión", "possession"],
@@ -152,6 +153,12 @@ function MatchAnalysis({ data }) {
           match={match}
           prediction={prediction}
         />
+      <HeadToHead
+        teamA={match.home_team}
+        teamB={match.away_team}
+        season={match.season}
+        beforeDate={match.date}
+      />
       <div className="panel">
         <h3>{t("Estadísticas del partido")}</h3>
 

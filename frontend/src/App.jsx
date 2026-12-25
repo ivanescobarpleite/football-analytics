@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useApi, SEASONS, percentage } from "./api";
 import TeamPage from "./TeamPage";
 import "./App.css";
+import "./Responsive.css";
 import ComparePage from "./ComparePage";
 import PerformancePage from "./PerformancePage";
 import TeamIdentity from "./TeamIdentity";
@@ -442,22 +443,35 @@ function Dashboard({ navigate }) {
 function AppContent() {
   const { t, language, theme, setTheme, setLanguage } = usePreferences();
   const [page, setPage] = useState("home");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   function navigate(nextPage) {
     setPage(nextPage);
+    setMenuOpen(false);
     window.scrollTo(0, 0);
   }
 
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">{t("Saltar al contenido")}</a>
-      <aside className="sidebar">
+      <aside className={`sidebar${menuOpen ? " menu-open" : ""}`}>
         <button type="button" className="brand" onClick={() => navigate("home")} aria-label={t("Football Analytics, inicio")}>
           <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
           <span className="brand-name">Football<span>Analytics</span></span>
         </button>
 
-        <nav className="navigation" aria-label={t("Navegación principal")}>
+        <button
+          type="button"
+          className="mobile-nav-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="main-navigation site-preferences"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
+          {t("Menú")}
+        </button>
+
+        <nav id="main-navigation" className="navigation" aria-label={t("Navegación principal")}>
           {NAV_ITEMS.map((item) => (
             <button
               type="button"
@@ -472,7 +486,7 @@ function AppContent() {
           ))}
         </nav>
 
-        <div className="preferences" role="group" aria-label={t("Preferencias")}>
+        <div id="site-preferences" className="preferences" role="group" aria-label={t("Preferencias")}>
           <div className="preference-group">
             <span className="preference-label">{t("Tema")}</span>
             <div className="preference-options" role="group" aria-label={t("Tema")}>

@@ -1478,3 +1478,14 @@ td.points { color: var(--accent-strong); }
   .preferences { gap: 6px; }
   .preference-options button { font-size: 11px; gap: 3px; }
 }
+.team-page-title .team-identity-inline {
+  gap: 16px;
+  align-items: center;
+}
+
+.team-page-title .team-crest,
+.team-page-title .team-monogram {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
