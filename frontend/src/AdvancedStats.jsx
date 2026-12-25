@@ -1,5 +1,6 @@
+import { usePreferences } from "./preferences";
 import { useApi, percentage } from "./api";
-import { displayTeamName } from "./teamNames";
+import TeamIdentity from "./TeamIdentity";
 
 const METRICS = [
   ["Posesión", "possession"],
@@ -38,32 +39,33 @@ function formatMetric(key, value) {
 }
 
 function MetricCard({ label, metricKey, metric, total }) {
+  const { t } = usePreferences();
   return (
     <div className="stat-card">
-      <span>{label}</span>
+      <span>{t(label)}</span>
 
       <strong>
         {formatMetric(metricKey, metric.average)}
       </strong>
 
       <small className="coverage">
-        {metric.available}/{total} partidos
-      </small>
+        {metric.available}/{total}{" "}{t("partidos")}</small>
     </div>
   );
 }
 
 export default function AdvancedStats({ teamId, season }) {
+  const { t } = usePreferences();
   const { data, loading, error } = useApi(
     `/teams/${teamId}/advanced?season=${encodeURIComponent(season)}`
   );
 
   if (loading) {
-    return <p>Cargando estadísticas avanzadas...</p>;
+    return <p>{t("Cargando estadísticas avanzadas...")}</p>;
   }
 
   if (error) {
-    return <p className="error">{error}</p>;
+    return <p className="error">{t(error)}</p>;
   }
 
   if (!data.matches) {
@@ -72,11 +74,9 @@ export default function AdvancedStats({ teamId, season }) {
 
   return (
     <>
-      <h2>Estadísticas avanzadas</h2>
+      <h2>{t("Estadísticas avanzadas")}</h2>
 
-      <p className="section-description">
-        Medias por partido y cobertura de los datos.
-      </p>
+      <p className="section-description">{t("Medias por partido y cobertura de los datos.")}</p>
 
       <div className="stats-grid">
         {METRICS.map(([label, key]) => (
@@ -90,7 +90,7 @@ export default function AdvancedStats({ teamId, season }) {
         ))}
       </div>
 
-      <h3>Goles esperados (xG)</h3>
+      <h3>{t("Goles esperados (xG)")}</h3>
 
       <div className="stats-grid">
         {XG_SOURCES.map(([label, key]) => (
@@ -104,14 +104,13 @@ export default function AdvancedStats({ teamId, season }) {
         ))}
       </div>
 
-      <p className="section-description">
-        Los xG de distintas fuentes se muestran por separado.
-      </p>
+      <p className="section-description">{t("Los xG de distintas fuentes se muestran por separado.")}</p>
     </>
   );
 }
 
 export function AdvancedComparison({ teamA, teamB, season }) {
+  const { t } = usePreferences();
   const first = useApi(
     `/teams/${teamA}/advanced?season=${encodeURIComponent(season)}`
   );
@@ -121,13 +120,13 @@ export function AdvancedComparison({ teamA, teamB, season }) {
   );
 
   if (first.loading || second.loading) {
-    return <p>Cargando estadísticas avanzadas...</p>;
+    return <p>{t("Cargando estadísticas avanzadas...")}</p>;
   }
 
   if (first.error || second.error) {
     return (
       <p className="error">
-        {first.error || second.error}
+        {t(first.error || second.error)}
       </p>
     );
   }
@@ -141,15 +140,15 @@ export function AdvancedComparison({ teamA, teamB, season }) {
 
   return (
     <section>
-      <h2>Comparación avanzada</h2>
+      <h2>{t("Comparación avanzada")}</h2>
 
       <div className="table-container">
         <table className="comparison-table">
           <thead>
             <tr>
-              <th>{displayTeamName(a.team)}</th>
-                <th>Estadística</th>
-                <th>{displayTeamName(b.team)}</th>
+              <th><TeamIdentity name={a.team} inline /></th>
+                <th>{t("Estadística")}</th>
+                <th><TeamIdentity name={b.team} inline /></th>
             </tr>
           </thead>
 
@@ -167,7 +166,7 @@ export function AdvancedComparison({ teamA, teamB, season }) {
                   </small>
                 </td>
 
-                <td>{label}</td>
+                <td>{t(label)}</td>
 
                 <td className="team-b">
                   {formatMetric(
@@ -207,10 +206,7 @@ export function AdvancedComparison({ teamA, teamB, season }) {
         </table>
       </div>
 
-      <p className="section-description">
-        Las cifras inferiores indican cuántos partidos
-        tienen datos disponibles.
-      </p>
+      <p className="section-description">{t("Las cifras inferiores indican cuántos partidos tienen datos disponibles.")}</p>
     </section>
   );
 }

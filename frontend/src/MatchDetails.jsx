@@ -1,3 +1,4 @@
+import { usePreferences, formatDate } from "./preferences";
 import { useApi, percentage } from "./api";
 import TeamIdentity from "./TeamIdentity";
 import MatchForecast from "./MatchForecast";
@@ -36,6 +37,7 @@ function formatValue(metric, value) {
 }
 
 function StatComparison({ label, metric, home, away }) {
+  const { t } = usePreferences();
   if (home == null && away == null) {
     return null;
   }
@@ -56,7 +58,7 @@ function StatComparison({ label, metric, home, away }) {
           {formatValue(metric, home)}
         </strong>
 
-        <span>{label}</span>
+        <span>{t(label)}</span>
 
         <strong className="team-b">
           {formatValue(metric, away)}
@@ -81,6 +83,7 @@ function StatComparison({ label, metric, home, away }) {
 }
 
 export default function MatchDetails({ matchId, onBack }) {
+  const { t } = usePreferences();
   const { data, loading, error } = useApi(
     `/matches/${matchId}`
   );
@@ -90,13 +93,11 @@ export default function MatchDetails({ matchId, onBack }) {
       <button
         className="back-button"
         onClick={onBack}
-      >
-        ← Volver al calendario
-      </button>
+      >{t("← Volver al calendario")}</button>
 
-      {loading && <p>Cargando partido...</p>}
+      {loading && <p>{t("Cargando partido...")}</p>}
 
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error">{t(error)}</p>}
 
       {!loading && !error && data && (
         <MatchAnalysis data={data} />
@@ -106,6 +107,7 @@ export default function MatchDetails({ matchId, onBack }) {
 }
 
 function MatchAnalysis({ data }) {
+  const { t, locale } = usePreferences();
   const { match, statistics, prediction } = data;
 
   const played = match.status === "played";
@@ -118,7 +120,7 @@ function MatchAnalysis({ data }) {
   return (
     <>
       <div className="panel match-detail-header">
-        <p className="date">{match.date}</p>
+        <p className="date">{formatDate(match.date, locale)}</p>
 
         <div className="match-detail-scoreline">
           <TeamIdentity name={match.home_team} />
@@ -131,7 +133,7 @@ function MatchAnalysis({ data }) {
             </div>
 
             <span className="date">
-              {played ? "Finalizado" : "Pendiente"}
+              {played ? t("Finalizado") : t("Pendiente")}
             </span>
           </div>
 
@@ -141,8 +143,7 @@ function MatchAnalysis({ data }) {
         {played &&
           match.home_ht_goals != null &&
           match.away_ht_goals != null && (
-            <p className="date">
-              Descanso: {match.home_ht_goals} -{" "}
+            <p className="date">{t("Descanso:")}{" "}{match.home_ht_goals} -{" "}
               {match.away_ht_goals}
             </p>
           )}
@@ -152,12 +153,10 @@ function MatchAnalysis({ data }) {
           prediction={prediction}
         />
       <div className="panel">
-        <h3>Estadísticas del partido</h3>
+        <h3>{t("Estadísticas del partido")}</h3>
 
         {!hasStats ? (
-          <p>
-            No hay estadísticas disponibles para este partido.
-          </p>
+          <p>{t("No hay estadísticas disponibles para este partido.")}</p>
         ) : (
           <>
             {METRICS.map(([label, key]) => (
@@ -170,9 +169,8 @@ function MatchAnalysis({ data }) {
               />
             ))}
 
-            <p className="section-description">
-              Fuente de estadísticas avanzadas:{" "}
-              {match.advanced_stats_source ?? "No disponible"}
+            <p className="section-description">{t("Fuente de estadísticas avanzadas:")}{" "}
+              {match.advanced_stats_source ?? t("No disponible")}
             </p>
           </>
         )}

@@ -1,3 +1,5 @@
+import { useSeasonTeams, pickTeam } from "./seasonTeams";
+import { usePreferences, formatDate } from "./preferences";
 import { useState } from "react";
 import { displayTeamName } from "./teamNames";
 import {
@@ -28,18 +30,19 @@ function StatCard({ label, value }) {
 }
 
 function VenueStats({ title, stats }) {
+  const { t } = usePreferences();
   return (
     <div className="panel">
       <h3>{title}</h3>
 
       <div className="venue-stats">
-        <StatCard label="Partidos" value={stats.played} />
-        <StatCard label="Victorias" value={stats.wins} />
-        <StatCard label="Empates" value={stats.draws} />
-        <StatCard label="Derrotas" value={stats.losses} />
-        <StatCard label="Puntos" value={stats.points} />
+        <StatCard label={t("Partidos")} value={stats.played} />
+        <StatCard label={t("Victorias")} value={stats.wins} />
+        <StatCard label={t("Empates")} value={stats.draws} />
+        <StatCard label={t("Derrotas")} value={stats.losses} />
+        <StatCard label={t("Puntos")} value={stats.points} />
         <StatCard
-          label="Puntos por partido"
+          label={t("Puntos por partido")}
           value={stats.points_per_game}
         />
       </div>
@@ -48,18 +51,19 @@ function VenueStats({ title, stats }) {
 }
 
 function TeamSummary({ teamId, season }) {
+  const { t, locale, language } = usePreferences();
   const { data, loading, error } = useApi(
     `/teams/${teamId}/summary?season=${encodeURIComponent(season)}`
   );
 
-  if (loading) return <p>Cargando estadísticas...</p>;
-  if (error) return <p className="error">{error}</p>;
+  if (loading) return <p>{t("Cargando estadísticas...")}</p>;
+  if (error) return <p className="error">{t(error)}</p>;
 
   const stats = data.overall;
 
   if (stats.played === 0) {
     return (
-      <p>Este equipo no tiene partidos disputados en esta temporada.</p>
+      <p>{t("Este equipo no tiene partidos disputados en esta temporada.")}</p>
     );
   }
 
@@ -68,39 +72,39 @@ function TeamSummary({ teamId, season }) {
       <h2>{displayTeamName(data.team)}</h2>
 
       <div className="stats-grid">
-        <StatCard label="Partidos" value={stats.played} />
-        <StatCard label="Victorias" value={stats.wins} />
-        <StatCard label="Empates" value={stats.draws} />
-        <StatCard label="Derrotas" value={stats.losses} />
-        <StatCard label="Goles a favor" value={stats.goals_for} />
-        <StatCard label="Goles en contra" value={stats.goals_against} />
-        <StatCard label="Puntos" value={stats.points} />
-        <StatCard label="Puntos por partido" value={stats.points_per_game} />
-        <StatCard label="Victorias (%)" value={percentage(stats.win_rate)} />
+        <StatCard label={t("Partidos")} value={stats.played} />
+        <StatCard label={t("Victorias")} value={stats.wins} />
+        <StatCard label={t("Empates")} value={stats.draws} />
+        <StatCard label={t("Derrotas")} value={stats.losses} />
+        <StatCard label={t("Goles a favor")} value={stats.goals_for} />
+        <StatCard label={t("Goles en contra")} value={stats.goals_against} />
+        <StatCard label={t("Puntos")} value={stats.points} />
+        <StatCard label={t("Puntos por partido")} value={stats.points_per_game} />
+        <StatCard label={t("Victorias (%)")} value={percentage(stats.win_rate)} />
       </div>
 
       <div className="panel">
-        <h3>Evolución de puntos</h3>
+        <h3>{t("Evolución de puntos")}</h3>
 
         <ResponsiveContainer width="100%" height={300}>
           <LineChart data={data.points_evolution}>
             <CartesianGrid
-              stroke="#263244"
+              stroke="var(--border-soft)"
               strokeDasharray="3 3"
             />
 
             <XAxis
               dataKey="match_number"
-              stroke="#94a3b8"
+              stroke="var(--muted)"
             />
 
-            <YAxis stroke="#94a3b8" />
+            <YAxis stroke="var(--muted)" />
 
             <Tooltip
-              labelFormatter={(value) => `Partido ${value}`}
+              labelFormatter={(value) => t("Partido {number}", { number: value })}
               contentStyle={{
-                background: "#111827",
-                border: "1px solid #334155",
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
                 borderRadius: "8px",
               }}
             />
@@ -108,8 +112,8 @@ function TeamSummary({ teamId, season }) {
             <Line
               type="linear"
               dataKey="points"
-              name="Puntos"
-              stroke="#3b82f6"
+              name={t("Puntos")}
+              stroke="var(--chart-home)"
               strokeWidth={3}
               dot={{ r: 3 }}
               activeDot={{ r: 6 }}
@@ -120,18 +124,18 @@ function TeamSummary({ teamId, season }) {
 
       <div className="venue-grid">
         <VenueStats
-          title="Como local"
+          title={t("Como local")}
           stats={data.home}
         />
 
         <VenueStats
-          title="Como visitante"
+          title={t("Como visitante")}
           stats={data.away}
         />
       </div>
 
       <div className="panel">
-        <h3>Últimos cinco partidos</h3>
+        <h3>{t("Últimos cinco partidos")}</h3>
 
         <div className="recent-matches">
           {data.last_matches.map((match) => (
@@ -139,14 +143,14 @@ function TeamSummary({ teamId, season }) {
               className="recent-match"
               key={match.match_id}
             >
-              <span className="date">{match.date}</span>
+              <span className="date">{formatDate(match.date, locale)}</span>
 
               <span>{displayTeamName(match.opponent)}</span>
 
               <span className="venue">
                 {match.venue === "home"
-                  ? "Local"
-                  : "Visitante"}
+                  ? t("Local")
+                  : t("Visitante")}
               </span>
 
               <strong>
@@ -154,11 +158,10 @@ function TeamSummary({ teamId, season }) {
               </strong>
 
               <span className={`result result-${match.result}`}>
-                {match.result === "W"
-                  ? "V"
-                  : match.result === "D"
-                  ? "E"
-                  : "D"}
+                {language === "en" ? match.result : (
+                  match.result === "W" ? "V" :
+                  match.result === "D" ? "E" : "D"
+                )}
               </span>
             </div>
           ))}
@@ -169,76 +172,69 @@ function TeamSummary({ teamId, season }) {
 }
 
 export default function TeamPage() {
-  const { data, loading, error } = useApi("/teams");
+  const { t } = usePreferences();
 
   const [season, setSeason] = useState("2026-27");
   const [selectedTeam, setSelectedTeam] = useState("");
-
-  if (loading) return <p>Cargando equipos...</p>;
-  if (error) return <p className="error">{error}</p>;
-
-  const teams = data?.teams ?? [];
-
-  if (teams.length === 0) {
-    return <p>No hay equipos disponibles.</p>;
-  }
-
-  const teamId =
-    selectedTeam ||
-    String(
-      teams.find((team) => team.name === "Barcelona")?.team_id
-        ?? teams[0].team_id
-    );
+  const { teams, loading, error } = useSeasonTeams(season);
+  const teamId = pickTeam(teams, selectedTeam, "Barcelona");
+  const ready = !loading && !error && Boolean(teamId);
 
   return (
     <section>
       <div className="section-header">
-        <h2>Estadísticas de equipos</h2>
+        <h2>{t("Estadísticas de equipos")}</h2>
 
         <div className="filters">
           <select
-            aria-label="Equipo"
-            value={teamId}
-            onChange={(event) =>
-              setSelectedTeam(event.target.value)
-            }
+            aria-label={t("Temporada")}
+            value={season}
+            onChange={(event) => {
+              if (ready) setSelectedTeam(teamId);
+              setSeason(event.target.value);
+            }}
           >
-            {teams.map((team) => (
-              <option
-                key={team.team_id}
-                value={team.team_id}
-              >
-                {displayTeamName(team.name)}
-              </option>
+            {SEASONS.map((item) => (
+              <option key={item} value={item}>{item}</option>
             ))}
           </select>
 
           <select
-            aria-label="Temporada"
-            value={season}
-            onChange={(event) =>
-              setSeason(event.target.value)
-            }
+            aria-label={t("Equipo")}
+            value={teamId}
+            disabled={!ready}
+            onChange={(event) => setSelectedTeam(event.target.value)}
           >
-            {SEASONS.map((item) => (
-              <option key={item} value={item}>
-                {item}
+            {!ready && <option value="">—</option>}
+            {teams.map((team) => (
+              <option key={team.team_id} value={team.team_id}>
+                {displayTeamName(team.name)}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      <TeamSummary
-        key={`${teamId}-${season}`}
-        teamId={teamId}
-        season={season}
-      />
-      <AdvancedStats
-        key={`advanced-${teamId}-${season}`}
-        teamId={teamId}
-        season={season}
-      />
+      {loading ? (
+        <p>{t("Cargando equipos...")}</p>
+      ) : error ? (
+        <p className="error">{t(error)}</p>
+      ) : !ready ? (
+        <p>{t("No hay equipos disponibles.")}</p>
+      ) : (
+        <>
+          <TeamSummary
+            key={`${teamId}-${season}`}
+            teamId={teamId}
+            season={season}
+          />
+          <AdvancedStats
+            key={`advanced-${teamId}-${season}`}
+            teamId={teamId}
+            season={season}
+          />
+        </>
+      )}
     </section>
   );
 }

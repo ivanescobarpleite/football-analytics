@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"
+).replace(/\/+$/, "");
 
 export const SEASONS = [
   "2026-27",
@@ -19,37 +21,38 @@ export function percentage(value) {
 }
 
 export function useApi(endpoint) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // A response belongs to the endpoint that requested it. Never show results
+  // from a previous season while the new request is pending.
+  const [response, setResponse] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch(`${API_URL}${endpoint}`, {
-      signal: controller.signal,
-    })
-      .then((response) => {
-        if (!response.ok) {
+    fetch(`${API_URL}${endpoint}`, { signal: controller.signal })
+      .then((result) => {
+        if (!result.ok) {
           throw new Error("Error al conectar con la API");
         }
-
-        return response.json();
+        return result.json();
       })
-      .then(setData)
-      .catch((err) => {
+      .then((data) => {
         if (!controller.signal.aborted) {
-          setError(err.message);
+          setResponse({ endpoint, data, error: "" });
         }
       })
-      .finally(() => {
+      .catch((err) => {
         if (!controller.signal.aborted) {
-          setLoading(false);
+          setResponse({ endpoint, data: null, error: err.message });
         }
       });
 
     return () => controller.abort();
   }, [endpoint]);
 
-  return { data, loading, error };
+  const current = response?.endpoint === endpoint;
+  return {
+    data: current ? response.data : null,
+    error: current ? response.error : "",
+    loading: !current,
+  };
 }

@@ -1,3 +1,5 @@
+import { usePreferences } from "./preferences";
+import PreferencesProvider from "./PreferencesProvider";
 import { useState } from "react";
 import { useApi, SEASONS, percentage } from "./api";
 import TeamPage from "./TeamPage";
@@ -6,8 +8,19 @@ import ComparePage from "./ComparePage";
 import PerformancePage from "./PerformancePage";
 import TeamIdentity from "./TeamIdentity";
 import CalendarPage from "./CalendarPage";
+import { displayTeamName } from "./teamNames";
+
+function formatMatchDate(date, locale) {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
 
 function MatchCard({ match }) {
+  const { t, locale } = usePreferences();
   const hasScore = match.predicted_score != null;
 
   function formatGoals(value) {
@@ -16,7 +29,12 @@ function MatchCard({ match }) {
 
   return (
     <article className="match-card">
-      <p className="date">{match.date}</p>
+      <div className="match-card-header">
+        <time className="date" dateTime={match.date}>
+          {formatMatchDate(match.date, locale)}
+        </time>
+        <span className="forecast-tag">{t("Predicción")}</span>
+      </div>
 
       <div className="scoreline">
         <TeamIdentity name={match.home_team} />
@@ -26,19 +44,16 @@ function MatchCard({ match }) {
             : "VS"}
         </div>
 
-      <TeamIdentity name={match.away_team} />
+        <TeamIdentity name={match.away_team} />
       </div>
 
       {hasScore && (
-        <div className="score-caption">
-          Marcador más probable ·{" "}
+        <div className="score-caption">{t("Marcador más probable ·")}{" "}
           {percentage(match.exact_score_probability)}
         </div>
       )}
 
-      <p className="prediction-label">
-        Probabilidades 1X2
-      </p>
+      <p className="prediction-label">{t("Probabilidades 1X2")}</p>
 
       <div className="probability-bar">
         <div
@@ -59,31 +74,31 @@ function MatchCard({ match }) {
 
       <div className="probabilities">
         <div>
-          <span>Local</span>
+          <span>{t("Local")}</span>
           <strong>{percentage(match.prob_home)}</strong>
         </div>
 
         <div>
-          <span>Empate</span>
+          <span>{t("Empate")}</span>
           <strong>{percentage(match.prob_draw)}</strong>
         </div>
 
         <div>
-          <span>Visitante</span>
+          <span>{t("Visitante")}</span>
           <strong>{percentage(match.prob_away)}</strong>
         </div>
       </div>
 
       {hasScore && (
         <details className="match-details">
-          <summary>Ver análisis del partido</summary>
+          <summary>{t("Ver análisis del partido")}</summary>
 
           <div className="expected-goals">
             <span>
               {formatGoals(match.expected_home_goals)}
             </span>
 
-            <small>Goles estimados</small>
+            <small>{t("Goles estimados")}</small>
 
             <span>
               {formatGoals(match.expected_away_goals)}
@@ -92,7 +107,7 @@ function MatchCard({ match }) {
 
           <div className="extra-predictions">
             <div>
-              <span>Ambos marcan</span>
+              <span>{t("Ambos marcan")}</span>
 
               <strong>
                 {percentage(match.prob_both_score)}
@@ -100,7 +115,7 @@ function MatchCard({ match }) {
             </div>
 
             <div>
-              <span>3 o más goles</span>
+              <span>{t("3 o más goles")}</span>
 
               <strong>
                 {percentage(match.prob_over_2_5)}
@@ -108,7 +123,7 @@ function MatchCard({ match }) {
             </div>
           </div>
 
-          <h4>Marcadores más probables</h4>
+          <h4>{t("Marcadores más probables")}</h4>
 
           {(match.top_scores ?? []).map((score) => (
             <div
@@ -134,10 +149,7 @@ function MatchCard({ match }) {
             </div>
           ))}
 
-          <p className="model-information">
-            Resultado 1X2: regresión logística.
-            Marcadores y goles: modelo Poisson.
-          </p>
+          <p className="model-information">{t("Resultado 1X2: regresión logística. Marcadores y goles: modelo Poisson.")}</p>
         </details>
       )}
     </article>
@@ -145,19 +157,20 @@ function MatchCard({ match }) {
 }
 
 function Predictions() {
+  const { t } = usePreferences();
   const { data, loading, error } = useApi("/predictions");
 
-  if (loading) return <p>Cargando predicciones...</p>;
-  if (error) return <p className="error">{error}</p>;
+  if (loading) return <p>{t("Cargando predicciones...")}</p>;
+  if (error) return <p className="error">{t(error)}</p>;
 
   const predictions = data?.predictions ?? [];
 
   return (
     <section>
-      <h2>Próximos partidos</h2>
+      <h2>{t("Próximos partidos")}</h2>
 
       {predictions.length === 0 && (
-        <p>No hay predicciones disponibles.</p>
+        <p>{t("No hay predicciones disponibles.")}</p>
       )}
 
       <div className="matches">
@@ -173,17 +186,18 @@ function Predictions() {
 }
 
 function StandingsTable({ season }) {
+  const { t } = usePreferences();
   const { data, loading, error } = useApi(
     `/standings?season=${encodeURIComponent(season)}`
   );
 
-  if (loading) return <p>Cargando clasificación...</p>;
-  if (error) return <p className="error">{error}</p>;
+  if (loading) return <p>{t("Cargando clasificación...")}</p>;
+  if (error) return <p className="error">{t(error)}</p>;
 
   const standings = data?.standings ?? [];
 
   if (standings.length === 0) {
-    return <p>No hay datos para esta temporada.</p>;
+    return <p>{t("No hay datos para esta temporada.")}</p>;
   }
 
   return (
@@ -192,15 +206,15 @@ function StandingsTable({ season }) {
         <thead>
           <tr>
             <th>#</th>
-            <th>Equipo</th>
-            <th>PJ</th>
-            <th>G</th>
-            <th>E</th>
-            <th>P</th>
-            <th>GF</th>
-            <th>GC</th>
-            <th>DG</th>
-            <th>Pts</th>
+            <th>{t("Equipo")}</th>
+            <th>{t("PJ")}</th>
+            <th>{t("G")}</th>
+            <th>{t("E")}</th>
+            <th>{t("P")}</th>
+            <th>{t("GF")}</th>
+            <th>{t("GC")}</th>
+            <th>{t("DG")}</th>
+            <th>{t("Pts")}</th>
           </tr>
         </thead>
 
@@ -247,15 +261,16 @@ function StandingsTable({ season }) {
 }
 
 function Standings() {
+  const { t } = usePreferences();
   const [season, setSeason] = useState("2026-27");
 
   return (
     <section>
       <div className="section-header">
-        <h2>Clasificación</h2>
+        <h2>{t("Clasificación")}</h2>
 
         <select
-          aria-label="Temporada"
+          aria-label={t("Temporada")}
           value={season}
           onChange={(event) => setSeason(event.target.value)}
         >
@@ -271,84 +286,241 @@ function Standings() {
 
       <div className="legend">
         <span>
-          <i className="legend-green" />
-          Primeros cuatro
-        </span>
+          <i className="legend-green" />{t("Primeros cuatro")}</span>
 
         <span>
-          <i className="legend-red" />
-          Descenso
-        </span>
+          <i className="legend-red" />{t("Descenso")}</span>
       </div>
     </section>
   );
 }
 
-function App() {
-  const [page, setPage] = useState("predictions");
+const NAV_ITEMS = [
+  { id: "home", label: "Inicio", icon: "⌂" },
+  { id: "predictions", label: "Predicciones", icon: "◎" },
+  { id: "calendar", label: "Calendario", icon: "▦" },
+  { id: "standings", label: "Clasificación", icon: "▤" },
+  { id: "teams", label: "Equipos", icon: "♟" },
+  { id: "compare", label: "Comparador", icon: "⇄" },
+  { id: "performance", label: "Rendimiento", icon: "↗" },
+];
+
+function Dashboard({ navigate }) {
+  const { t, locale } = usePreferences();
+  const season = [...SEASONS].sort().at(-1);
+  const forecasts = useApi("/predictions");
+  const standings = useApi(
+    `/standings?season=${encodeURIComponent(season)}`
+  );
+  const results = useApi(
+    `/matches?season=${encodeURIComponent(season)}&status=played&order=desc&limit=5&offset=0`
+  );
+
+  const predictions = forecasts.data?.predictions ?? [];
+  const table = standings.data?.standings ?? [];
+  const matches = results.data?.matches ?? [];
+  const leader = table[0];
 
   return (
-    <main>
-      <header>
-        <h1>Football Analytics</h1>
-        <p>Estadísticas y predicciones de La Liga</p>
-      </header>
+    <section className="dashboard">
+      <div className="dashboard-intro">
+        <div>
+          <p className="season-label">{t("La Liga · Temporada")}{" "}{season}</p>
+          <h1>{t("Panorama de la liga")}</h1>
+          <p>{t("Resultados, clasificación y predicciones de los próximos partidos.")}</p>
+        </div>
+      </div>
 
-    <nav className="navigation">
-      <button
-        className={page === "predictions" ? "active" : ""}
-        aria-pressed={page === "predictions"}
-        onClick={() => setPage("predictions")}
-      >
-        Predicciones
-      </button>
+      <div className="dashboard-metrics">
+        <button type="button" className="metric-tile" onClick={() => navigate("calendar")}>
+          <span className="metric-label">{t("Partidos disputados")}</span>
+          <strong>{results.loading || results.error ? "—" : (results.data?.total ?? "—")}</strong>
+          <span className="metric-link">{t("Calendario y resultados")}{" "}<span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" className="metric-tile" onClick={() => navigate("standings")}>
+          <span className="metric-label">{t("Líder de la clasificación")}</span>
+          <strong className="metric-team">{standings.loading || standings.error || !leader ? "—" : displayTeamName(leader.team)}</strong>
+          <span className="metric-link">{!standings.loading && !standings.error && leader ? t("{points} puntos", { points: leader.points }) : t("Ver clasificación")} <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" className="metric-tile metric-accent" onClick={() => navigate("predictions")}>
+          <span className="metric-label">{t("Predicciones disponibles")}</span>
+          <strong>{forecasts.loading || forecasts.error ? "—" : predictions.length}</strong>
+          <span className="metric-link">{t("Ver pronósticos")}{" "}<span aria-hidden="true">→</span></span>
+        </button>
+      </div>
 
-      <button
-        className={page === "standings" ? "active" : ""}
-        aria-pressed={page === "standings"}
-        onClick={() => setPage("standings")}
-      >
-        Clasificación
-      </button>
+      <section className="dashboard-section">
+        <div className="section-header dashboard-section-header">
+          <h2>{t("Próximos partidos")}</h2>
+          <button type="button" className="text-button" onClick={() => navigate("predictions")}>{t("Ver todas las predicciones")}{" "}<span aria-hidden="true">→</span>
+          </button>
+        </div>
+        {forecasts.loading ? (
+          <p className="dashboard-message" role="status">{t("Cargando predicciones...")}</p>
+        ) : forecasts.error ? (
+          <p className="error dashboard-message">{t(forecasts.error)}</p>
+        ) : predictions.length === 0 ? (
+          <p className="dashboard-message">{t("No hay predicciones disponibles.")}</p>
+        ) : (
+          <div className="matches dashboard-matches">
+            {predictions.slice(0, 3).map((match) => (
+              <MatchCard
+                key={`${match.date}-${match.home_team}-${match.away_team}`}
+                match={match}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
-      <button
-        className={page === "teams" ? "active" : ""}
-        aria-pressed={page === "teams"}
-        onClick={() => setPage("teams")}
-      >
-        Equipos
-      </button>
+      <div className="dashboard-bottom">
+        <section className="panel dashboard-panel">
+          <div className="section-header dashboard-section-header">
+            <h2>{t("Clasificación")}</h2>
+            <button type="button" className="text-button" onClick={() => navigate("standings")}>{t("Tabla completa")}{" "}<span aria-hidden="true">→</span>
+            </button>
+          </div>
+          {standings.loading ? (
+            <p className="dashboard-message" role="status">{t("Cargando clasificación...")}</p>
+          ) : standings.error ? (
+            <p className="error dashboard-message">{t(standings.error)}</p>
+          ) : !table.length ? (
+            <p className="dashboard-message">{t("No hay datos de clasificación.")}</p>
+          ) : (
+            <div className="mini-standings">
+              <table>
+                <thead>
+                  <tr><th>{t("Pos.")}</th><th>{t("Equipo")}</th><th>{t("PJ")}</th><th>{t("Pts.")}</th></tr>
+                </thead>
+                <tbody>
+                  {table.slice(0, 5).map((team) => (
+                    <tr key={team.team}>
+                      <td>{team.position}</td>
+                      <td><TeamIdentity name={team.team} inline /></td>
+                      <td>{team.played}</td>
+                      <td className="points">{team.points}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
-      <button
-        className={page === "compare" ? "active" : ""}
-        aria-pressed={page === "compare"}
-        onClick={() => setPage("compare")}
-      >
-        Comparador
-      </button>
-      <button
-      className={page === "performance" ? "active" : ""}
-      aria-pressed={page === "performance"}
-      onClick={() => setPage("performance")}
-        >
-          Rendimiento
-    </button>
-    <button
-  className={page === "calendar" ? "active" : ""}
-  aria-pressed={page === "calendar"}
-  onClick={() => setPage("calendar")}
-    >
-      Calendario
-    </button>
-    </nav>
-      {page === "calendar" && <CalendarPage />}
-      {page === "predictions" && <Predictions />}
-      {page === "standings" && <Standings />}
-      {page === "teams" && <TeamPage />}
-      {page === "compare" && <ComparePage />}
-      {page === "performance" && <PerformancePage />}
-    </main>
+        <section className="panel dashboard-panel">
+          <div className="section-header dashboard-section-header">
+            <h2>{t("Últimos resultados")}</h2>
+            <button type="button" className="text-button" onClick={() => navigate("calendar")}>{t("Calendario")}{" "}<span aria-hidden="true">→</span>
+            </button>
+          </div>
+          {results.loading ? (
+            <p className="dashboard-message" role="status">{t("Cargando resultados...")}</p>
+          ) : results.error ? (
+            <p className="error dashboard-message">{t(results.error)}</p>
+          ) : matches.length === 0 ? (
+            <p className="dashboard-message">{t("No hay resultados disponibles.")}</p>
+          ) : (
+            <div className="mini-results">
+              {matches.map((match) => (
+                <div className="mini-result" key={match.match_id}>
+                  <time dateTime={match.date}>{formatMatchDate(match.date, locale)}</time>
+                  <div className="mini-result-teams">
+                    <TeamIdentity name={match.home_team} inline />
+                    <strong>{match.home_goals} - {match.away_goals}</strong>
+                    <TeamIdentity name={match.away_team} inline />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </section>
   );
 }
 
-export default App;
+function AppContent() {
+  const { t, language, theme, setTheme, setLanguage } = usePreferences();
+  const [page, setPage] = useState("home");
+
+  function navigate(nextPage) {
+    setPage(nextPage);
+    window.scrollTo(0, 0);
+  }
+
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">{t("Saltar al contenido")}</a>
+      <aside className="sidebar">
+        <button type="button" className="brand" onClick={() => navigate("home")} aria-label={t("Football Analytics, inicio")}>
+          <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+          <span className="brand-name">Football<span>Analytics</span></span>
+        </button>
+
+        <nav className="navigation" aria-label={t("Navegación principal")}>
+          {NAV_ITEMS.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              className={page === item.id ? "active" : ""}
+              aria-current={page === item.id ? "page" : undefined}
+              onClick={() => navigate(item.id)}
+            >
+              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+              <span>{t(item.label)}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="preferences" role="group" aria-label={t("Preferencias")}>
+          <div className="preference-group">
+            <span className="preference-label">{t("Tema")}</span>
+            <div className="preference-options" role="group" aria-label={t("Tema")}>
+              <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")}>
+                <span aria-hidden="true">☀</span>{" "}{t("Claro")}</button>
+              <button type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}>
+                <span aria-hidden="true">☾</span>{" "}{t("Oscuro")}</button>
+            </div>
+          </div>
+          <div className="preference-group">
+            <span className="preference-label">{t("Idioma")}</span>
+            <div className="preference-options" role="group" aria-label={t("Idioma")}>
+              <button type="button" aria-label="Español" lang="es" aria-pressed={language === "es"} onClick={() => setLanguage("es")}>ES</button>
+              <button type="button" aria-label="English" lang="en" aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button>
+            </div>
+          </div>
+        </div>
+
+        <div className="sidebar-footer">
+          <span className="sidebar-footer-title">La Liga</span>
+          <span>{t("Estadísticas y predicciones")}</span>
+        </div>
+      </aside>
+
+      <main className="workspace" id="main-content" tabIndex={-1}>
+        {page !== "home" && (
+          <header className="workspace-header">
+            <button type="button" className="breadcrumb-home" onClick={() => navigate("home")}>{t("Inicio")}</button>
+            <span aria-hidden="true">/</span>
+            <span>{t(NAV_ITEMS.find((item) => item.id === page)?.label)}</span>
+          </header>
+        )}
+        {page === "home" && <Dashboard navigate={navigate} />}
+        {page === "calendar" && <CalendarPage />}
+        {page === "predictions" && <Predictions />}
+        {page === "standings" && <Standings />}
+        {page === "teams" && <TeamPage />}
+        {page === "compare" && <ComparePage />}
+        {page === "performance" && <PerformancePage />}
+      </main>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <PreferencesProvider>
+      <AppContent />
+    </PreferencesProvider>
+  );
+}

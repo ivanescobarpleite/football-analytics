@@ -59,17 +59,41 @@ def health():
 
 
 @app.get("/teams")
-def get_teams():
+def get_teams(season: str | None = None):
+
+    if season is None:
+        teams = query_database("""
+            SELECT team_id, name
+            FROM teams
+            ORDER BY name
+        """)
+
+        return {
+            "count": len(teams),
+            "teams": teams,
+        }
 
     teams = query_database("""
         SELECT team_id, name
         FROM teams
+        WHERE team_id IN (
+            SELECT home_team_id
+            FROM matches
+            WHERE season = ?
+
+            UNION
+
+            SELECT away_team_id
+            FROM matches
+            WHERE season = ?
+        )
         ORDER BY name
-    """)
+    """, (season, season))
 
     return {
+        "season": season,
         "count": len(teams),
-        "teams": teams
+        "teams": teams,
     }
 
 

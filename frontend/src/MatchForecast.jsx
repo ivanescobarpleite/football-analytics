@@ -1,21 +1,23 @@
+import { usePreferences, formatDate } from "./preferences";
 import { percentage } from "./api";
 import { displayTeamName } from "./teamNames";
 
 export default function MatchForecast({ match, prediction }) {
+  const { t, locale } = usePreferences();
   const played = match.status === "played";
 
   if (!prediction) {
     return played ? null : (
       <div className="panel">
-        <h3>Predicción del partido</h3>
-        <p>Todavía no hay una predicción disponible.</p>
+        <h3>{t("Predicción del partido")}</h3>
+        <p>{t("Todavía no hay una predicción disponible.")}</p>
       </div>
     );
   }
 
   const favorite = {
     H: displayTeamName(match.home_team),
-    D: "Empate",
+    D: t("Empate"),
     A: displayTeamName(match.away_team),
   }[prediction.predicted_result];
 
@@ -25,23 +27,24 @@ export default function MatchForecast({ match, prediction }) {
     <div className="panel">
       <h3>
         {played
-          ? "Pronóstico previo al partido"
-          : "Predicción del partido"}
+          ? t("Pronóstico previo al partido")
+          : t("Predicción del partido")}
       </h3>
 
       <div className="forecast-summary">
         <div>
-          <span>Resultado 1X2 más probable</span>
+          <span>{t("Resultado 1X2 más probable")}</span>
           <strong>{favorite}</strong>
         </div>
 
         {hasScore && (
           <div>
-            <span>Marcador más probable</span>
+            <span>{t("Marcador más probable")}</span>
             <strong>{prediction.predicted_score}</strong>
             <small>
-              {percentage(prediction.exact_score_probability)}
-              {" de probabilidad"}
+              {t("{probability} de probabilidad", {
+                probability: percentage(prediction.exact_score_probability),
+              })}
             </small>
           </div>
         )}
@@ -66,17 +69,17 @@ export default function MatchForecast({ match, prediction }) {
 
       <div className="probabilities">
         <div>
-          <span>Local</span>
+          <span>{t("Local")}</span>
           <strong>{percentage(prediction.prob_home)}</strong>
         </div>
 
         <div>
-          <span>Empate</span>
+          <span>{t("Empate")}</span>
           <strong>{percentage(prediction.prob_draw)}</strong>
         </div>
 
         <div>
-          <span>Visitante</span>
+          <span>{t("Visitante")}</span>
           <strong>{percentage(prediction.prob_away)}</strong>
         </div>
       </div>
@@ -88,7 +91,7 @@ export default function MatchForecast({ match, prediction }) {
               {prediction.expected_home_goals.toFixed(2)}
             </span>
 
-            <small>Goles estimados</small>
+            <small>{t("Goles estimados")}</small>
 
             <span>
               {prediction.expected_away_goals.toFixed(2)}
@@ -97,21 +100,21 @@ export default function MatchForecast({ match, prediction }) {
 
           <div className="extra-predictions">
             <div>
-              <span>Ambos marcan</span>
+              <span>{t("Ambos marcan")}</span>
               <strong>
                 {percentage(prediction.prob_both_score)}
               </strong>
             </div>
 
             <div>
-              <span>3 o más goles</span>
+              <span>{t("3 o más goles")}</span>
               <strong>
                 {percentage(prediction.prob_over_2_5)}
               </strong>
             </div>
           </div>
 
-          <h4>Marcadores más probables</h4>
+          <h4>{t("Marcadores más probables")}</h4>
 
           {prediction.top_scores.map((score) => (
             <div
@@ -149,23 +152,19 @@ export default function MatchForecast({ match, prediction }) {
             }`}
           >
             {match.result === prediction.predicted_result
-              ? "Acierto 1X2"
-              : "Fallo 1X2"}
+              ? t("Predicción 1X2 correcta")
+              : t("Predicción 1X2 incorrecta")}
           </span>
         </p>
       )}
 
       {prediction.fixture_date !== match.date && (
-        <p className="section-description">
-          Fecha del encuentro según el pronóstico:{" "}
-          {prediction.fixture_date}.
-          Fecha almacenada en el calendario: {match.date}.
+        <p className="section-description">{t("Fecha del encuentro según el pronóstico:")}{" "}
+          {formatDate(prediction.fixture_date, locale)}{t(". Fecha almacenada en el calendario:")}{" "}{formatDate(match.date, locale)}.
         </p>
       )}
 
-      <p className="model-information">
-        Modelo 1X2: {prediction.model_version} ·
-        Modelo de goles: {prediction.goals_model_version ?? "—"}
+      <p className="model-information">{t("Modelo 1X2:")}{" "}{prediction.model_version}{" "}{t("· Modelo de goles:")}{" "}{prediction.goals_model_version ?? "—"}
       </p>
     </div>
   );

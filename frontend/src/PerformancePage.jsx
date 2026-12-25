@@ -1,3 +1,4 @@
+import { usePreferences, formatDate } from "./preferences";
 import { useState } from "react";
 import { useApi, SEASONS, percentage } from "./api";
 import { displayTeamName } from "./teamNames";
@@ -19,6 +20,7 @@ function StatCard({ label, value, description }) {
 }
 
 function Outcome({ correct }) {
+  const { t } = usePreferences();
   if (correct == null) {
     return <span>—</span>;
   }
@@ -29,101 +31,96 @@ function Outcome({ correct }) {
         correct ? "outcome-correct" : "outcome-incorrect"
       }`}
     >
-      {correct ? "Acierto" : "Fallo"}
+      {correct ? t("Acierto") : t("Fallo")}
     </span>
   );
 }
 
 function Performance({ season }) {
+  const { t, locale } = usePreferences();
   const { data, loading, error } = useApi(
     `/predictions/performance?season=${encodeURIComponent(season)}`
   );
 
   if (loading) {
-    return <p>Cargando rendimiento...</p>;
+    return <p>{t("Cargando rendimiento...")}</p>;
   }
 
   if (error) {
-    return <p className="error">{error}</p>;
+    return <p className="error">{t(error)}</p>;
   }
 
   return (
     <>
       <div className="stats-grid">
         <StatCard
-          label="Partidos evaluados"
+          label={t("Partidos evaluados")}
           value={data.evaluated_matches}
         />
 
         <StatCard
-          label="Partidos pendientes"
+          label={t("Partidos pendientes")}
           value={data.pending_matches}
         />
 
         <StatCard
-          label="Acierto 1X2"
+          label={t("Acierto 1X2")}
           value={percentage(data.accuracy)}
           description={
-            `${data.correct_results}/${data.evaluated_matches} partidos`
+            `${data.correct_results}/${data.evaluated_matches} ${t("partidos")}`
           }
         />
 
         <StatCard
-          label="Marcadores exactos"
+          label={t("Marcadores exactos")}
           value={percentage(data.exact_score_accuracy)}
           description={
-            `${data.correct_scores}/${data.evaluated_scores} partidos`
+            `${data.correct_scores}/${data.evaluated_scores} ${t("partidos")}`
           }
         />
 
         <StatCard
-          label="Log Loss 1X2"
+          label={t("Log Loss 1X2")}
           value={data.log_loss?.toFixed(4)}
-          description="Cuanto menor, mejor"
+          description={t("Cuanto menor, mejor")}
         />
       </div>
 
       {data.excluded_matches > 0 && (
-        <p className="section-description">
-          Partidos excluidos por falta de una predicción
-          válida anterior al día del encuentro:{" "}
+        <p className="section-description">{t("Partidos excluidos por falta de una predicción válida anterior al día del encuentro:")}{" "}
           {data.excluded_matches}
         </p>
       )}
 
       <div className="panel">
-        <h3>Historial de predicciones</h3>
+        <h3>{t("Historial de predicciones")}</h3>
 
         {data.results.length === 0 ? (
           <div className="empty-performance">
-            <h3>Todavía no hay resultados evaluados</h3>
+            <h3>{t("Todavía no hay resultados evaluados")}</h3>
 
-            <p>
-              Las estadísticas se actualizarán cuando
-              se disputen los partidos pronosticados
-              y registremos sus resultados.
-            </p>
+            <p>{t("Las estadísticas se actualizarán cuando se disputen los partidos pronosticados y registremos sus resultados.")}</p>
           </div>
         ) : (
           <div className="table-container">
             <table className="performance-table">
               <thead>
                 <tr>
-                  <th>Fecha</th>
-                  <th>Partido</th>
-                  <th>Predicción 1X2</th>
-                  <th>Resultado 1X2</th>
-                  <th>Acierto 1X2</th>
-                  <th>Marcador previsto</th>
-                  <th>Marcador real</th>
-                  <th>Acierto exacto</th>
+                  <th>{t("Fecha")}</th>
+                  <th>{t("Partido")}</th>
+                  <th>{t("Predicción 1X2")}</th>
+                  <th>{t("Resultado 1X2")}</th>
+                  <th>{t("Acierto 1X2")}</th>
+                  <th>{t("Marcador previsto")}</th>
+                  <th>{t("Marcador real")}</th>
+                  <th>{t("Acierto exacto")}</th>
                 </tr>
               </thead>
 
               <tbody>
                 {data.results.map((match) => (
                   <tr key={match.match_id}>
-                    <td>{match.date}</td>
+                    <td>{formatDate(match.date, locale)}</td>
 
                     <td>
                     {displayTeamName(match.home_team)} -{" "}
@@ -165,24 +162,23 @@ function Performance({ season }) {
         )}
       </div>
 
-      <p className="section-description">
-        Modelo 1X2: {data.model_version} ·
-        Modelo de goles: {data.goals_model_version}
+      <p className="section-description">{t("Modelo 1X2:")}{" "}{data.model_version}{" "}{t("· Modelo de goles:")}{" "}{data.goals_model_version}
       </p>
     </>
   );
 }
 
 export default function PerformancePage() {
+  const { t } = usePreferences();
   const [season, setSeason] = useState("2026-27");
 
   return (
     <section>
       <div className="section-header">
-        <h2>Rendimiento del modelo</h2>
+        <h2>{t("Rendimiento del modelo")}</h2>
 
         <select
-          aria-label="Temporada"
+          aria-label={t("Temporada")}
           value={season}
           onChange={(event) => setSeason(event.target.value)}
         >

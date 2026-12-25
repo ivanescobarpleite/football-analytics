@@ -1,3 +1,5 @@
+import { useSeasonTeams, hasTeam } from "./seasonTeams";
+import { usePreferences, formatDate } from "./preferences";
 import { useState } from "react";
 import { useApi, SEASONS } from "./api";
 import TeamIdentity from "./TeamIdentity";
@@ -6,17 +8,8 @@ import MatchDetails from "./MatchDetails";
 
 const PAGE_SIZE = 30;
 
-function formatDate(date) {
-  return new Intl.DateTimeFormat("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T00:00:00Z`));
-}
-
 function MatchRow({ match, onSelect }) {
+  const { t } = usePreferences();
   const played = match.status === "played";
 
   return (
@@ -26,7 +19,7 @@ function MatchRow({ match, onSelect }) {
   onClick={() => onSelect(match.match_id)}
         >
       <span className="calendar-time">
-        {match.time ?? "Por confirmar"}
+        {match.time ?? t("Por confirmar")}
       </span>
 
       <TeamIdentity name={match.home_team} inline />
@@ -40,7 +33,7 @@ function MatchRow({ match, onSelect }) {
       <TeamIdentity name={match.away_team} inline />
 
       <span className="calendar-status">
-        {played ? "Finalizado" : "Pendiente"}
+        {played ? t("Finalizado") : t("Pendiente")}
       </span>
     </button>
   );
@@ -54,6 +47,7 @@ function MatchList({
   setOffset,
   onSelect,
 }) {
+  const { t, locale } = usePreferences();
   const params = new URLSearchParams({
     season,
     status,
@@ -70,11 +64,11 @@ function MatchList({
     `/matches?${params.toString()}`
   );
 
-  if (loading) return <p>Cargando partidos...</p>;
-  if (error) return <p className="error">{error}</p>;
+  if (loading) return <p>{t("Cargando partidos...")}</p>;
+  if (error) return <p className="error">{t(error)}</p>;
 
   if (!data.matches.length) {
-    return <p>No hay partidos para estos filtros.</p>;
+    return <p>{t("No hay partidos para estos filtros.")}</p>;
   }
 
   const groups = {};
@@ -90,12 +84,11 @@ function MatchList({
   return (
     <>
       <p className="section-description">
-        {data.total} partidos encontrados
-      </p>
+        {data.total}{" "}{t("partidos encontrados")}</p>
 
       {Object.entries(groups).map(([date, matches]) => (
         <section className="calendar-day" key={date}>
-          <h3>{formatDate(date)}</h3>
+          <h3>{formatDate(date, locale, { weekday: "long", month: "long" })}</h3>
 
           <div className="calendar-list">
             {matches.map((match) => (
@@ -115,40 +108,33 @@ function MatchList({
           onClick={() =>
             setOffset(Math.max(0, offset - PAGE_SIZE))
           }
-        >
-          Anterior
-        </button>
+        >{t("Anterior")}</button>
 
         <span>
-          Página {Math.floor(offset / PAGE_SIZE) + 1}
-          {" de "}
-          {Math.ceil(data.total / PAGE_SIZE)}
+          {t("Página {page} de {total}", {
+            page: Math.floor(offset / PAGE_SIZE) + 1,
+            total: Math.ceil(data.total / PAGE_SIZE),
+          })}
         </span>
 
         <button
           disabled={offset + PAGE_SIZE >= data.total}
           onClick={() => setOffset(offset + PAGE_SIZE)}
-        >
-          Siguiente
-        </button>
+        >{t("Siguiente")}</button>
       </div>
     </>
   );
 }
 
 export default function CalendarPage() {
-  const { data, loading, error } = useApi("/teams");
-
+  const { t } = usePreferences();
   const [season, setSeason] = useState("2026-27");
   const [status, setStatus] = useState("scheduled");
   const [teamId, setTeamId] = useState("");
   const [offset, setOffset] = useState(0);
   const [selectedMatch, setSelectedMatch] = useState(null);
-
-  if (loading) return <p>Cargando calendario...</p>;
-  if (error) return <p className="error">{error}</p>;
-
-  const teams = data?.teams ?? [];
+  const { teams, loading, error } = useSeasonTeams(season);
+  const effectiveTeamId = hasTeam(teams, teamId) ? teamId : "";
   if (selectedMatch !== null) {
   return (
     <MatchDetails
@@ -160,13 +146,14 @@ export default function CalendarPage() {
  }
   return (
     <section>
-      <h2>Calendario y resultados</h2>
+      <h2>{t("Calendario y resultados")}</h2>
 
       <div className="calendar-filters">
         <select
-          aria-label="Temporada"
+          aria-label={t("Temporada")}
           value={season}
           onChange={(event) => {
+            setTeamId(effectiveTeamId);
             setSeason(event.target.value);
             setOffset(0);
           }}
@@ -179,14 +166,15 @@ export default function CalendarPage() {
         </select>
 
         <select
-          aria-label="Equipo"
-          value={teamId}
+          aria-label={t("Equipo")}
+          value={effectiveTeamId}
+          disabled={loading || Boolean(error)}
           onChange={(event) => {
             setTeamId(event.target.value);
             setOffset(0);
           }}
         >
-          <option value="">Todos los equipos</option>
+          <option value="">{t("Todos los equipos")}</option>
 
           {teams.map((team) => (
             <option
@@ -199,34 +187,36 @@ export default function CalendarPage() {
         </select>
 
         <select
-          aria-label="Estado del partido"
+          aria-label={t("Estado del partido")}
           value={status}
           onChange={(event) => {
             setStatus(event.target.value);
             setOffset(0);
           }}
         >
-          <option value="all">Todos los partidos</option>
-          <option value="played">Resultados</option>
-          <option value="scheduled">Próximos partidos</option>
+          <option value="all">{t("Todos los partidos")}</option>
+          <option value="played">{t("Resultados")}</option>
+          <option value="scheduled">{t("Próximos partidos")}</option>
         </select>
       </div>
 
-      <p className="section-description">
-        Las fechas de los próximos partidos están sujetas
-        a cambios. Zona horaria de los horarios almacenados
-        pendiente de verificar.
-      </p>
+      <p className="section-description">{t("Las fechas de los próximos partidos están sujetas a cambios. Zona horaria de los horarios almacenados pendiente de verificar.")}</p>
 
-      <MatchList
-        key={`${season}-${status}-${teamId}-${offset}`}
-        season={season}
-        status={status}
-        teamId={teamId}
-        offset={offset}
-        setOffset={setOffset}
-        onSelect={setSelectedMatch}
-      />
+      {loading ? (
+        <p>{t("Cargando equipos...")}</p>
+      ) : error ? (
+        <p className="error">{t(error)}</p>
+      ) : (
+        <MatchList
+          key={`${season}-${status}-${effectiveTeamId}-${offset}`}
+          season={season}
+          status={status}
+          teamId={effectiveTeamId}
+          offset={offset}
+          setOffset={setOffset}
+          onSelect={setSelectedMatch}
+        />
+      )}
     </section>
   );
 }
