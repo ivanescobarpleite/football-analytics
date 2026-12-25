@@ -1,5 +1,4 @@
 import { usePreferences, formatDate } from "./preferences";
-import { useState } from "react";
 import { useApi, SEASONS, percentage } from "./api";
 import { displayTeamName } from "./teamNames";
 
@@ -36,7 +35,7 @@ function Outcome({ correct }) {
   );
 }
 
-function Performance({ season }) {
+function Performance({ season, onOpenMatch }) {
   const { t, locale } = usePreferences();
   const { data, loading, error } = useApi(
     `/predictions/performance?season=${encodeURIComponent(season)}`
@@ -123,8 +122,11 @@ function Performance({ season }) {
                     <td>{formatDate(match.date, locale)}</td>
 
                     <td>
-                    {displayTeamName(match.home_team)} -{" "}
-                    {displayTeamName(match.away_team)}
+                      <button type="button" className="match-result-link performance-match-link"
+                        onClick={() => onOpenMatch(match.match_id)}>
+                        {displayTeamName(match.home_team)} -{" "}
+                        {displayTeamName(match.away_team)}
+                      </button>
                     </td>
 
                     <td>
@@ -168,9 +170,9 @@ function Performance({ season }) {
   );
 }
 
-export default function PerformancePage() {
+export default function PerformancePage({ filters, onFiltersChange, onOpenMatch }) {
   const { t } = usePreferences();
-  const [season, setSeason] = useState("2026-27");
+  const { season } = filters;
 
   return (
     <section>
@@ -180,7 +182,7 @@ export default function PerformancePage() {
         <select
           aria-label={t("Temporada")}
           value={season}
-          onChange={(event) => setSeason(event.target.value)}
+          onChange={(event) => onFiltersChange({ season: event.target.value })}
         >
           {SEASONS.map((item) => (
             <option key={item} value={item}>
@@ -190,7 +192,7 @@ export default function PerformancePage() {
         </select>
       </div>
 
-      <Performance key={season} season={season} />
+      <Performance key={season} season={season} onOpenMatch={onOpenMatch} />
     </section>
   );
 }

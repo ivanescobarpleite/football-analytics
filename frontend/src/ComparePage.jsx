@@ -1,7 +1,7 @@
 import { useSeasonTeams, pickComparisonTeams } from "./seasonTeams";
 import { usePreferences } from "./preferences";
 import TeamIdentity from "./TeamIdentity";
-import { useState } from "react";
+import { TeamLink } from "./NavigationLinks";
 import { displayTeamName } from "./teamNames";
 
 import {
@@ -24,7 +24,7 @@ import {
 import { AdvancedComparison } from "./AdvancedStats";
 import HeadToHead from "./HeadToHead";
 
-function Comparison({ teamA, teamB, season }) {
+function Comparison({ teamA, teamB, season, onOpenMatch, onOpenTeam }) {
   const { t } = usePreferences();
   const first = useApi(
     `/teams/${teamA}/summary?season=${encodeURIComponent(season)}`
@@ -95,9 +95,9 @@ function Comparison({ teamA, teamB, season }) {
   return (
     <>
       <div className="comparison-title">
-        <div className="comparison-team team-a"><TeamIdentity name={a.team} inline /></div>
+        <div className="comparison-team team-a"><TeamLink teamId={teamA} name={a.team} season={season} onOpenTeam={onOpenTeam} inline /></div>
         <span>VS</span>
-        <div className="comparison-team team-b"><TeamIdentity name={b.team} inline /></div>
+        <div className="comparison-team team-b"><TeamLink teamId={teamB} name={b.team} season={season} onOpenTeam={onOpenTeam} inline /></div>
       </div>
 
       <div className="table-container">
@@ -175,7 +175,7 @@ function Comparison({ teamA, teamB, season }) {
         </ResponsiveContainer>
       </div>
 
-      <HeadToHead teamA={a.team} teamB={b.team} season={season} />
+      <HeadToHead teamA={a.team} teamB={b.team} season={season} onOpenMatch={onOpenMatch} />
 
       <AdvancedComparison
         teamA={teamA}
@@ -186,12 +186,10 @@ function Comparison({ teamA, teamB, season }) {
   );
 }
 
-export default function ComparePage() {
+export default function ComparePage({ filters, onFiltersChange, onOpenMatch, onOpenTeam }) {
   const { t } = usePreferences();
 
-  const [season, setSeason] = useState("2026-27");
-  const [selectedA, setSelectedA] = useState("");
-  const [selectedB, setSelectedB] = useState("");
+  const { season, selectedA, selectedB } = filters;
   const { teams, loading, error } = useSeasonTeams(season);
 
   const [teamA, teamB] = pickComparisonTeams(teams, selectedA, selectedB);
@@ -206,11 +204,7 @@ export default function ComparePage() {
           aria-label={t("Temporada")}
           value={season}
           onChange={(event) => {
-            if (ready) {
-              setSelectedA(teamA);
-              setSelectedB(teamB);
-            }
-            setSeason(event.target.value);
+            onFiltersChange({ season: event.target.value, selectedA: ready ? teamA : selectedA, selectedB: ready ? teamB : selectedB });
           }}
         >
           {SEASONS.map((item) => (
@@ -223,8 +217,7 @@ export default function ComparePage() {
           value={teamA}
           disabled={!ready}
           onChange={(event) => {
-            setSelectedA(event.target.value);
-            setSelectedB(teamB);
+            onFiltersChange({ selectedA: event.target.value, selectedB: teamB });
           }}
         >
           {!ready && <option value="">—</option>}
@@ -246,8 +239,7 @@ export default function ComparePage() {
           value={teamB}
           disabled={!ready}
           onChange={(event) => {
-            setSelectedA(teamA);
-            setSelectedB(event.target.value);
+            onFiltersChange({ selectedA: teamA, selectedB: event.target.value });
           }}
         >
           {!ready && <option value="">—</option>}
@@ -275,6 +267,8 @@ export default function ComparePage() {
           teamA={teamA}
           teamB={teamB}
           season={season}
+          onOpenMatch={onOpenMatch}
+          onOpenTeam={onOpenTeam}
         />
       )}
     </section>

@@ -3,10 +3,11 @@ import { usePreferences, formatDate } from "./preferences";
 import TeamIdentity from "./TeamIdentity";
 import { displayTeamName } from "./teamNames";
 import "./HeadToHead.css";
+import { matchLabel } from "./matchLabel";
 
 const LIMIT = 10;
 
-export default function HeadToHead({ teamA, teamB, season, beforeDate }) {
+export default function HeadToHead({ teamA, teamB, season, beforeDate, onOpenMatch }) {
   const { t, locale } = usePreferences();
 
   const params = new URLSearchParams({
@@ -92,18 +93,25 @@ export default function HeadToHead({ teamA, teamB, season, beforeDate }) {
 
             <ul className="h2h-matches">
               {data.matches.map((match) => (
-                <li className="h2h-match" key={match.match_id}>
-                  <div className="h2h-date">
+                <li key={match.match_id}>
+                  <button
+                    type="button"
+                    className="h2h-match match-result-link"
+                    aria-label={matchLabel(t, match)}
+                    onClick={() => onOpenMatch(match.match_id)}
+                  >
+                  <span className="h2h-date">
                     <time dateTime={match.date}>
                       {formatDate(match.date, locale)}
                     </time>
                     <small>{match.season}</small>
-                  </div>
+                  </span>
                   <TeamIdentity name={match.home_team} inline />
                   <strong className="h2h-score">
                     {match.home_goals} - {match.away_goals}
                   </strong>
                   <TeamIdentity name={match.away_team} inline />
+                  </button>
                 </li>
               ))}
             </ul>

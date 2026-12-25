@@ -127,6 +127,7 @@ def get_predictions(
 
         SELECT
             p.prediction_id,
+            p.match_id,
             ht.name AS home_team,
             at.name AS away_team,
 
@@ -227,6 +228,7 @@ def get_standings(season: str = "2026-27"):
         )
 
         SELECT
+            t.team_id,
             t.name AS team,
             COUNT(*) AS played,
 
@@ -805,6 +807,8 @@ def get_match_details(match_id: int):
             m.matchday,
             m.status,
 
+            m.home_team_id,
+            m.away_team_id,
             ht.name AS home_team,
             at.name AS away_team,
 

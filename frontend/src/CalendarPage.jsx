@@ -1,10 +1,8 @@
 import { useSeasonTeams, hasTeam } from "./seasonTeams";
 import { usePreferences, formatDate } from "./preferences";
-import { useState } from "react";
 import { useApi, SEASONS } from "./api";
 import TeamIdentity from "./TeamIdentity";
 import { displayTeamName } from "./teamNames";
-import MatchDetails from "./MatchDetails";
 
 const PAGE_SIZE = 30;
 
@@ -126,24 +124,12 @@ function MatchList({
   );
 }
 
-export default function CalendarPage() {
+export default function CalendarPage({ filters, onFiltersChange, onOpenMatch }) {
   const { t } = usePreferences();
-  const [season, setSeason] = useState("2026-27");
-  const [status, setStatus] = useState("scheduled");
-  const [teamId, setTeamId] = useState("");
-  const [offset, setOffset] = useState(0);
-  const [selectedMatch, setSelectedMatch] = useState(null);
+  const { season, status, teamId, offset } = filters;
   const { teams, loading, error } = useSeasonTeams(season);
   const effectiveTeamId = hasTeam(teams, teamId) ? teamId : "";
-  if (selectedMatch !== null) {
-  return (
-    <MatchDetails
-      key={selectedMatch}
-      matchId={selectedMatch}
-      onBack={() => setSelectedMatch(null)}
-    />
-  );
- }
+
   return (
     <section>
       <h2>{t("Calendario y resultados")}</h2>
@@ -153,9 +139,7 @@ export default function CalendarPage() {
           aria-label={t("Temporada")}
           value={season}
           onChange={(event) => {
-            setTeamId(effectiveTeamId);
-            setSeason(event.target.value);
-            setOffset(0);
+            onFiltersChange({ teamId: effectiveTeamId, season: event.target.value, offset: 0 });
           }}
         >
           {SEASONS.map((item) => (
@@ -170,8 +154,7 @@ export default function CalendarPage() {
           value={effectiveTeamId}
           disabled={loading || Boolean(error)}
           onChange={(event) => {
-            setTeamId(event.target.value);
-            setOffset(0);
+            onFiltersChange({ teamId: event.target.value, offset: 0 });
           }}
         >
           <option value="">{t("Todos los equipos")}</option>
@@ -190,8 +173,7 @@ export default function CalendarPage() {
           aria-label={t("Estado del partido")}
           value={status}
           onChange={(event) => {
-            setStatus(event.target.value);
-            setOffset(0);
+            onFiltersChange({ status: event.target.value, offset: 0 });
           }}
         >
           <option value="all">{t("Todos los partidos")}</option>
@@ -213,8 +195,8 @@ export default function CalendarPage() {
           status={status}
           teamId={effectiveTeamId}
           offset={offset}
-          setOffset={setOffset}
-          onSelect={setSelectedMatch}
+          setOffset={(nextOffset) => onFiltersChange({ offset: nextOffset })}
+          onSelect={onOpenMatch}
         />
       )}
     </section>

@@ -123,11 +123,18 @@ def main():
         historical.to_csv(history_path, index=False)
 
     # Download current results and fixtures
-
     played = download_current_games(api_key, "final")
     upcoming = download_current_games(api_key, "scheduled")
     sync_current_season(played, upcoming)
-    sync_advanced_stats(played, api_key)
+    max_downloads = int(
+    os.getenv("STRIKERAPI_MAX_STATS_DOWNLOADS", "15")
+    )
+
+    sync_advanced_stats(
+        played,
+        api_key,
+        max_downloads=max_downloads
+    )
     
     print(f"Current played matches: {len(played)}")
     print(f"Upcoming matches: {len(upcoming)}")

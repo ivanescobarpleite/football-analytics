@@ -1,6 +1,6 @@
 import { usePreferences, formatDate } from "./preferences";
 import { useApi, percentage } from "./api";
-import TeamIdentity from "./TeamIdentity";
+import { TeamLink } from "./NavigationLinks";
 import MatchForecast from "./MatchForecast";
 import HeadToHead from "./HeadToHead";
 
@@ -83,7 +83,7 @@ function StatComparison({ label, metric, home, away }) {
   );
 }
 
-export default function MatchDetails({ matchId, onBack }) {
+export default function MatchDetails({ matchId, onOpenMatch, onOpenTeam }) {
   const { t } = usePreferences();
   const { data, loading, error } = useApi(
     `/matches/${matchId}`
@@ -91,23 +91,18 @@ export default function MatchDetails({ matchId, onBack }) {
 
   return (
     <section>
-      <button
-        className="back-button"
-        onClick={onBack}
-      >{t("← Volver al calendario")}</button>
-
       {loading && <p>{t("Cargando partido...")}</p>}
 
       {error && <p className="error">{t(error)}</p>}
 
       {!loading && !error && data && (
-        <MatchAnalysis data={data} />
+        <MatchAnalysis data={data} onOpenMatch={onOpenMatch} onOpenTeam={onOpenTeam} />
       )}
     </section>
   );
 }
 
-function MatchAnalysis({ data }) {
+function MatchAnalysis({ data, onOpenMatch, onOpenTeam }) {
   const { t, locale } = usePreferences();
   const { match, statistics, prediction } = data;
 
@@ -124,7 +119,7 @@ function MatchAnalysis({ data }) {
         <p className="date">{formatDate(match.date, locale)}</p>
 
         <div className="match-detail-scoreline">
-          <TeamIdentity name={match.home_team} />
+          <TeamLink teamId={match.home_team_id} name={match.home_team} season={match.season} onOpenTeam={onOpenTeam} />
 
           <div>
             <div className="match-detail-score">
@@ -138,7 +133,7 @@ function MatchAnalysis({ data }) {
             </span>
           </div>
 
-          <TeamIdentity name={match.away_team} />
+          <TeamLink teamId={match.away_team_id} name={match.away_team} season={match.season} onOpenTeam={onOpenTeam} />
         </div>
 
         {played &&
@@ -158,6 +153,7 @@ function MatchAnalysis({ data }) {
         teamB={match.away_team}
         season={match.season}
         beforeDate={match.date}
+        onOpenMatch={onOpenMatch}
       />
       <div className="panel">
         <h3>{t("Estadísticas del partido")}</h3>

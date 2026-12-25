@@ -1,15 +1,21 @@
 import { usePreferences } from "./preferences";
 import PreferencesProvider from "./PreferencesProvider";
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { useApi, SEASONS, percentage } from "./api";
-import TeamPage from "./TeamPage";
 import "./App.css";
 import "./Responsive.css";
-import ComparePage from "./ComparePage";
-import PerformancePage from "./PerformancePage";
+import "./NavigationLinks.css";
+import { TeamLink } from "./NavigationLinks";
+import { matchLabel } from "./matchLabel";
+import { createView, pushView, backView, rootView, updateViewFilters } from "./navigation";
 import TeamIdentity from "./TeamIdentity";
-import CalendarPage from "./CalendarPage";
 import { displayTeamName } from "./teamNames";
+
+const TeamPage = lazy(() => import("./TeamPage"));
+const ComparePage = lazy(() => import("./ComparePage"));
+const PerformancePage = lazy(() => import("./PerformancePage"));
+const CalendarPage = lazy(() => import("./CalendarPage"));
+const MatchDetails = lazy(() => import("./MatchDetails"));
 
 function formatMatchDate(date, locale) {
   return new Intl.DateTimeFormat(locale, {
@@ -20,7 +26,7 @@ function formatMatchDate(date, locale) {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-function MatchCard({ match }) {
+function MatchCard({ match, onOpenMatch }) {
   const { t, locale } = usePreferences();
   const hasScore = match.predicted_score != null;
 
@@ -90,6 +96,17 @@ function MatchCard({ match }) {
         </div>
       </div>
 
+      {match.match_id != null && (
+        <button
+          type="button"
+          className="match-page-link"
+          aria-label={matchLabel(t, match)}
+          onClick={() => onOpenMatch(match.match_id)}
+        >
+          {t("Ver ficha del partido")} →
+        </button>
+      )}
+
       {hasScore && (
         <details className="match-details">
           <summary>{t("Ver análisis del partido")}</summary>
@@ -157,7 +174,7 @@ function MatchCard({ match }) {
   );
 }
 
-function Predictions() {
+function Predictions({ onOpenMatch }) {
   const { t } = usePreferences();
   const { data, loading, error } = useApi("/predictions");
 
@@ -179,6 +196,7 @@ function Predictions() {
           <MatchCard
             key={`${match.date}-${match.home_team}-${match.away_team}`}
             match={match}
+            onOpenMatch={onOpenMatch}
           />
         ))}
       </div>
@@ -186,7 +204,7 @@ function Predictions() {
   );
 }
 
-function StandingsTable({ season }) {
+function StandingsTable({ season, onOpenTeam }) {
   const { t } = usePreferences();
   const { data, loading, error } = useApi(
     `/standings?season=${encodeURIComponent(season)}`
@@ -234,7 +252,7 @@ function StandingsTable({ season }) {
               <td>{team.position}</td>
 
               <td className="team-name">
-                <TeamIdentity name={team.team} inline />
+                <TeamLink teamId={team.team_id} name={team.team} season={season} onOpenTeam={onOpenTeam} inline />
               </td>
 
               <td>{team.played}</td>
@@ -261,9 +279,9 @@ function StandingsTable({ season }) {
   );
 }
 
-function Standings() {
+function Standings({ filters, onFiltersChange, onOpenTeam }) {
   const { t } = usePreferences();
-  const [season, setSeason] = useState("2026-27");
+  const { season } = filters;
 
   return (
     <section>
@@ -273,7 +291,7 @@ function Standings() {
         <select
           aria-label={t("Temporada")}
           value={season}
-          onChange={(event) => setSeason(event.target.value)}
+          onChange={(event) => onFiltersChange({ season: event.target.value })}
         >
           {SEASONS.map((item) => (
             <option key={item} value={item}>
@@ -283,7 +301,7 @@ function Standings() {
         </select>
       </div>
 
-      <StandingsTable key={season} season={season} />
+      <StandingsTable key={season} season={season} onOpenTeam={onOpenTeam} />
 
       <div className="legend">
         <span>
@@ -306,7 +324,7 @@ const NAV_ITEMS = [
   { id: "performance", label: "Rendimiento", icon: "↗" },
 ];
 
-function Dashboard({ navigate }) {
+function Dashboard({ navigate, onOpenMatch, onOpenTeam }) {
   const { t, locale } = usePreferences();
   const season = [...SEASONS].sort().at(-1);
   const forecasts = useApi("/predictions");
@@ -368,6 +386,7 @@ function Dashboard({ navigate }) {
               <MatchCard
                 key={`${match.date}-${match.home_team}-${match.away_team}`}
                 match={match}
+                onOpenMatch={onOpenMatch}
               />
             ))}
           </div>
@@ -397,7 +416,7 @@ function Dashboard({ navigate }) {
                   {table.slice(0, 5).map((team) => (
                     <tr key={team.team}>
                       <td>{team.position}</td>
-                      <td><TeamIdentity name={team.team} inline /></td>
+                      <td><TeamLink teamId={team.team_id} name={team.team} season={season} onOpenTeam={onOpenTeam} inline /></td>
                       <td>{team.played}</td>
                       <td className="points">{team.points}</td>
                     </tr>
@@ -423,14 +442,18 @@ function Dashboard({ navigate }) {
           ) : (
             <div className="mini-results">
               {matches.map((match) => (
-                <div className="mini-result" key={match.match_id}>
+                <button type="button" className="mini-result match-result-link"
+                  key={match.match_id}
+                  aria-label={matchLabel(t, match)}
+                  onClick={() => onOpenMatch(match.match_id)}
+                >
                   <time dateTime={match.date}>{formatMatchDate(match.date, locale)}</time>
-                  <div className="mini-result-teams">
+                  <span className="mini-result-teams">
                     <TeamIdentity name={match.home_team} inline />
                     <strong>{match.home_goals} - {match.away_goals}</strong>
                     <TeamIdentity name={match.away_team} inline />
-                  </div>
-                </div>
+                  </span>
+                </button>
               ))}
             </div>
           )}
@@ -442,13 +465,48 @@ function Dashboard({ navigate }) {
 
 function AppContent() {
   const { t, language, theme, setTheme, setLanguage } = usePreferences();
-  const [page, setPage] = useState("home");
+  const [views, setViews] = useState(() => [createView("home")]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const view = views.at(-1);
+  const { page, filters } = view;
+  const previous = views.at(-2);
+  const activePage = views.findLast((item) => item.page !== "match")?.page ?? "home";
 
-  function navigate(nextPage) {
-    setPage(nextPage);
+  function pageLabel(name) {
+    return t(name === "match" ? "Partido" : NAV_ITEMS.find((item) => item.id === name)?.label);
+  }
+
+  function goToTop() {
     setMenuOpen(false);
     window.scrollTo(0, 0);
+  }
+
+  function navigate(nextPage) {
+    setViews((stack) => rootView(stack, nextPage));
+    goToTop();
+  }
+
+  function onOpenMatch(matchId) {
+    if (matchId == null) return;
+    setViews((stack) => pushView(stack, "match", { matchId }));
+    goToTop();
+  }
+
+  function onOpenTeam(teamId, season) {
+    if (teamId == null) return;
+    setViews((stack) => pushView(stack, "teams", {
+      filters: { season, selectedTeam: String(teamId) },
+    }));
+    goToTop();
+  }
+
+  function onBack() {
+    setViews(backView);
+    goToTop();
+  }
+
+  function onFiltersChange(changes) {
+    setViews((stack) => updateViewFilters(stack, changes));
   }
 
   return (
@@ -476,8 +534,8 @@ function AppContent() {
             <button
               type="button"
               key={item.id}
-              className={page === item.id ? "active" : ""}
-              aria-current={page === item.id ? "page" : undefined}
+              className={activePage === item.id ? "active" : ""}
+              aria-current={activePage === item.id ? "page" : undefined}
               onClick={() => navigate(item.id)}
             >
               <span className="nav-icon" aria-hidden="true">{item.icon}</span>
@@ -516,16 +574,24 @@ function AppContent() {
           <header className="workspace-header">
             <button type="button" className="breadcrumb-home" onClick={() => navigate("home")}>{t("Inicio")}</button>
             <span aria-hidden="true">/</span>
-            <span>{t(NAV_ITEMS.find((item) => item.id === page)?.label)}</span>
+            <span>{pageLabel(page)}</span>
           </header>
         )}
-        {page === "home" && <Dashboard navigate={navigate} />}
-        {page === "calendar" && <CalendarPage />}
-        {page === "predictions" && <Predictions />}
-        {page === "standings" && <Standings />}
-        {page === "teams" && <TeamPage />}
-        {page === "compare" && <ComparePage />}
-        {page === "performance" && <PerformancePage />}
+        {previous && (
+          <button type="button" className="back-button" onClick={onBack}>
+            {t("← Volver a {page}", { page: pageLabel(previous.page) })}
+          </button>
+        )}
+        <Suspense fallback={<p role="status">{t("Cargando...")}</p>}>
+        {page === "home" && <Dashboard navigate={navigate} onOpenMatch={onOpenMatch} onOpenTeam={onOpenTeam} />}
+        {page === "calendar" && <CalendarPage filters={filters} onFiltersChange={onFiltersChange} onOpenMatch={onOpenMatch} />}
+        {page === "predictions" && <Predictions onOpenMatch={onOpenMatch} />}
+        {page === "standings" && <Standings filters={filters} onFiltersChange={onFiltersChange} onOpenTeam={onOpenTeam} />}
+        {page === "teams" && <TeamPage filters={filters} onFiltersChange={onFiltersChange} onOpenMatch={onOpenMatch} />}
+        {page === "compare" && <ComparePage filters={filters} onFiltersChange={onFiltersChange} onOpenMatch={onOpenMatch} onOpenTeam={onOpenTeam} />}
+        {page === "performance" && <PerformancePage filters={filters} onFiltersChange={onFiltersChange} onOpenMatch={onOpenMatch} />}
+        {page === "match" && <MatchDetails key={view.matchId} matchId={view.matchId} onOpenMatch={onOpenMatch} onOpenTeam={onOpenTeam} />}
+        </Suspense>
       </main>
     </div>
   );

@@ -1,6 +1,5 @@
 import { useSeasonTeams, pickTeam } from "./seasonTeams";
 import { usePreferences, formatDate } from "./preferences";
-import { useState } from "react";
 import { displayTeamName } from "./teamNames";
 import TeamIdentity from "./TeamIdentity";
 import {
@@ -51,7 +50,7 @@ function VenueStats({ title, stats }) {
   );
 }
 
-function TeamSummary({ teamId, season }) {
+function TeamSummary({ teamId, season, onOpenMatch }) {
   const { t, locale, language } = usePreferences();
   const { data, loading, error } = useApi(
     `/teams/${teamId}/summary?season=${encodeURIComponent(season)}`
@@ -141,9 +140,11 @@ function TeamSummary({ teamId, season }) {
 
         <div className="recent-matches">
           {data.last_matches.map((match) => (
-            <div
-              className="recent-match"
+            <button
+              type="button"
+              className="recent-match match-result-link"
               key={match.match_id}
+              onClick={() => onOpenMatch(match.match_id)}
             >
               <span className="date">{formatDate(match.date, locale)}</span>
 
@@ -165,7 +166,7 @@ function TeamSummary({ teamId, season }) {
                   match.result === "D" ? "E" : "D"
                 )}
               </span>
-            </div>
+            </button>
           ))}
         </div>
       </div>
@@ -173,11 +174,10 @@ function TeamSummary({ teamId, season }) {
   );
 }
 
-export default function TeamPage() {
+export default function TeamPage({ filters, onFiltersChange, onOpenMatch }) {
   const { t } = usePreferences();
 
-  const [season, setSeason] = useState("2026-27");
-  const [selectedTeam, setSelectedTeam] = useState("");
+  const { season, selectedTeam } = filters;
   const { teams, loading, error } = useSeasonTeams(season);
   const teamId = pickTeam(teams, selectedTeam, "Barcelona");
   const ready = !loading && !error && Boolean(teamId);
@@ -192,8 +192,7 @@ export default function TeamPage() {
             aria-label={t("Temporada")}
             value={season}
             onChange={(event) => {
-              if (ready) setSelectedTeam(teamId);
-              setSeason(event.target.value);
+              onFiltersChange({ season: event.target.value, selectedTeam: ready ? teamId : selectedTeam });
             }}
           >
             {SEASONS.map((item) => (
@@ -205,7 +204,7 @@ export default function TeamPage() {
             aria-label={t("Equipo")}
             value={teamId}
             disabled={!ready}
-            onChange={(event) => setSelectedTeam(event.target.value)}
+            onChange={(event) => onFiltersChange({ selectedTeam: event.target.value })}
           >
             {!ready && <option value="">—</option>}
             {teams.map((team) => (
@@ -229,6 +228,7 @@ export default function TeamPage() {
             key={`${teamId}-${season}`}
             teamId={teamId}
             season={season}
+            onOpenMatch={onOpenMatch}
           />
           <AdvancedStats
             key={`advanced-${teamId}-${season}`}

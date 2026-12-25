@@ -1,0 +1,114 @@
+/* Interactive team identities and match rows. */
+.team-profile-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.team-profile-link:hover,
+.team-profile-link:focus-visible {
+  color: var(--accent-strong);
+  background: var(--surface-hover);
+}
+
+.team-profile-link .team-identity {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.team-profile-link .team-identity strong {
+  overflow-wrap: anywhere;
+}
+
+.match-page-link {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--accent-strong);
+  background: var(--surface-hover);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.match-page-link:hover {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+}
+
+.match-result-link {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+button.mini-result.match-result-link,
+button.recent-match.match-result-link {
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+button.mini-result.match-result-link {
+  border-top: 0;
+}
+
+button.h2h-match.match-result-link {
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+}
+
+.h2h-matches > li + li {
+  border-top: 1px solid var(--border-soft);
+}
+
+.match-result-link:hover {
+  background: var(--surface-hover);
+}
+
+.match-result-link:focus-visible {
+  outline-offset: -2px;
+}
+
+.performance-match-link {
+  padding: 4px 2px;
+  color: var(--accent-strong);
+  font-weight: 600;
+  text-align: left;
+}
+
+.match-detail-scoreline > .team-profile-link,
+.comparison-team .team-profile-link {
+  justify-content: center;
+}
+
+.comparison-team .team-profile-link { width: 100%; }
+
+@media (max-width: 650px) {
+  .match-detail-scoreline > .team-profile-link {
+    padding: 2px;
+  }
+
+  .comparison-team .team-profile-link {
+    width: 100%;
+  }
+}

@@ -189,4 +189,9 @@ export const EN = {
   "{teamA}: {winsA} victorias, {draws} empates, {teamB}: {winsB} victorias": "{teamA}: {winsA} wins, {draws} draws, {teamB}: {winsB} wins",
   "Goles en estos partidos": "Goals in these matches",
   "Menú": "Menu",
+  "Ver ficha del partido": "View match details",
+  "Ver ficha: {home} - {away}": "View match: {home} - {away}",
+  "Ver estadísticas de {team}": "View {team} statistics",
+  "← Volver a {page}": "← Back to {page}",
+  "Cargando...": "Loading...",
 };
